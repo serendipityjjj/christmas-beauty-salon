@@ -1,0 +1,2940 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="theme-color" content="#7F1D1D">
+    <title>달콤 뷰티 스튜디오 - 크리스마스 홀리데이 살롱</title>
+
+    <!-- Tailwind CSS, Fonts, Font Awesome, Tone.js -->
+    <meta name="description" content="크리스마스 손님을 예쁘게 꾸며 주는 메이크업 게임">
+    <meta property="og:title" content="크리스마스 뷰티 살롱">
+    <meta property="og:description" content="손님을 꾸미고 포토카드로 저장해 보세요!">
+    <link rel="manifest" href="manifest.webmanifest">
+    <link rel="icon" type="image/png" href="icon-192.png">
+    <link rel="apple-touch-icon" href="icon-192.png">
+    <link rel="stylesheet" href="tailwind.css">
+    <link rel="stylesheet" href="icons.css">
+    <script src="tone.js" defer></script>
+
+    <style>
+        @font-face { font-family: 'Jua'; src: url('jua.woff2') format('woff2'); font-display: swap; }
+        @font-face { font-family: 'Noto Sans KR'; font-weight: 500; src: url('sans-500.woff2') format('woff2'); font-display: swap; }
+        @font-face { font-family: 'Noto Sans KR'; font-weight: 700; src: url('sans-700.woff2') format('woff2'); font-display: swap; }
+        @font-face { font-family: 'Noto Sans KR'; font-weight: 900; src: url('sans-900.woff2') format('woff2'); font-display: swap; }
+        /* 전체 레이아웃 및 모바일 화면 높이/터치 기본 설정 */
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Noto Sans KR', sans-serif;
+            background: radial-gradient(circle at top, #FFF8F6 0%, #FBECE8 52%, #F3D5CE 100%);
+            color: #4A252B;
+            height: 100vh;
+            height: 100dvh;
+            width: 100%;
+            margin: 0;
+            overflow: hidden;
+            overscroll-behavior: none;
+            user-select: none;
+            -webkit-user-select: none;
+            -webkit-touch-callout: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .title-font {
+            font-family: 'Jua', 'Noto Sans KR', sans-serif;
+        }
+
+        /* 모바일 안전 영역 패딩 (노치 / 다이내믹 아일랜드 / 홈바 대응) */
+        .safe-top {
+            padding-top: max(0.375rem, env(safe-area-inset-top));
+        }
+        .safe-bottom {
+            padding-bottom: max(0.35rem, env(safe-area-inset-bottom));
+        }
+
+        /* 캔버스 전용 터치 잠금 (스크롤·바운스·더블탭 확대 방지) */
+        .canvas-touch {
+            touch-action: none;
+            -webkit-touch-callout: none;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        /* 하단 팔레트 및 탭 부드러운 가로 스크롤 */
+        .scroll-touch-x {
+            touch-action: pan-x;
+            -webkit-overflow-scrolling: touch;
+            overscroll-behavior-x: contain;
+        }
+
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+
+        /* 완성 포토카드 이미지는 길게 눌러 사진 앱에 저장 가능 */
+        .allow-save {
+            -webkit-touch-callout: default;
+            user-select: auto;
+            -webkit-user-select: auto;
+        }
+
+        /* 화장대 거울 프레임 (크리스마스 골드 & 조명 효과) */
+        .vanity-mirror {
+            background: #2C1216;
+            border: 5px solid #D97706;
+            box-shadow:
+                0 0 0 2px #FEF3C7,
+                0 0 0 5px #991B1B,
+                0 16px 36px rgba(127, 29, 29, 0.28),
+                inset 0 0 18px rgba(251, 191, 36, 0.25);
+            position: relative;
+        }
+        @media (min-width: 640px) {
+            .vanity-mirror {
+                border-width: 7px;
+            }
+        }
+
+        /* 터치 기기에서는 커스텀 브러시 커서 숨김 */
+        @media (hover: none) and (pointer: coarse) {
+            #tool-cursor {
+                display: none !important;
+            }
+            #makeup-canvas {
+                cursor: default !important;
+            }
+        }
+
+        /* 눈송이 배경 애니메이션 */
+        .snowflake {
+            position: fixed;
+            top: -10vh;
+            color: rgba(255, 255, 255, 0.85);
+            text-shadow: 0 0 6px rgba(255, 255, 255, 0.65);
+            pointer-events: none;
+            user-select: none;
+            animation-name: snowfall;
+            animation-timing-function: linear;
+            animation-iteration-count: infinite;
+        }
+        @keyframes snowfall {
+            0% {
+                transform: translateY(-5vh) translateX(0) rotate(0deg);
+                opacity: 0;
+            }
+            10% {
+                opacity: 0.9;
+            }
+            50% {
+                transform: translateY(50vh) translateX(18px) rotate(180deg);
+            }
+            90% {
+                opacity: 0.85;
+            }
+            100% {
+                transform: translateY(108vh) translateX(-14px) rotate(360deg);
+                opacity: 0;
+            }
+        }
+
+        /* 슬라이더 커스텀 스타일 (모바일 터치 타겟 확대) */
+        input[type=range] {
+            -webkit-appearance: none;
+            appearance: none;
+            background: transparent;
+            touch-action: pan-x;
+            height: 28px;
+        }
+        input[type=range]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            height: 22px;
+            width: 22px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #DC2626, #D97706);
+            border: 2px solid #FFFFFF;
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.24);
+            cursor: pointer;
+            margin-top: -7px;
+        }
+        input[type=range]::-moz-range-thumb {
+            height: 22px;
+            width: 22px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #DC2626, #D97706);
+            border: 2px solid #FFFFFF;
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.24);
+            cursor: pointer;
+        }
+        input[type=range]::-webkit-slider-runnable-track {
+            width: 100%;
+            height: 8px;
+            cursor: pointer;
+            background: #F4DCE0;
+            border-radius: 999px;
+        }
+        input[type=range]::-moz-range-track {
+            width: 100%;
+            height: 8px;
+            cursor: pointer;
+            background: #F4DCE0;
+            border-radius: 999px;
+        }
+        @media (min-width: 640px) {
+            input[type=range] {
+                height: 20px;
+            }
+            input[type=range]::-webkit-slider-thumb {
+                height: 18px;
+                width: 18px;
+                margin-top: -6px;
+            }
+            input[type=range]::-moz-range-thumb {
+                height: 18px;
+                width: 18px;
+            }
+            input[type=range]::-webkit-slider-runnable-track,
+            input[type=range]::-moz-range-track {
+                height: 6px;
+            }
+        }
+
+        /* 토스트 알림 애니메이션 */
+        @keyframes fadeSlideDown {
+            0% {
+                opacity: 0;
+                transform: translate(-50%, -14px) scale(0.95);
+            }
+            12% {
+                opacity: 1;
+                transform: translate(-50%, 0) scale(1);
+            }
+            82% {
+                opacity: 1;
+                transform: translate(-50%, 0) scale(1);
+            }
+            100% {
+                opacity: 0;
+                transform: translate(-50%, -10px) scale(0.96);
+            }
+        }
+        .toast-msg {
+            position: absolute;
+            left: 50%;
+            top: 0;
+            animation: fadeSlideDown 2.2s ease forwards;
+        }
+
+        /* 모달 등장 효과 */
+        @keyframes popIn {
+            0% { transform: scale(0.88); opacity: 0; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+        .modal-pop {
+            animation: popIn 0.25s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }
+
+        /* 반짝이는 별 애니메이션 */
+        @keyframes starPop {
+            0% { transform: scale(0) rotate(-35deg); opacity: 0; }
+            60% { transform: scale(1.22) rotate(8deg); opacity: 1; }
+            100% { transform: scale(1) rotate(0deg); opacity: 1; }
+        }
+        .star-pop {
+            display: inline-block;
+            animation: starPop 0.45s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }
+
+        /* 활성 유틸리티 버튼 강조 */
+        .tool-active {
+            background: linear-gradient(135deg, #F59E0B, #EA580C) !important;
+            color: #FFFFFF !important;
+            border-color: #FEF3C7 !important;
+            box-shadow: 0 0 12px rgba(245, 158, 11, 0.55) !important;
+        }
+        #mirror-stage { align-self: stretch; }
+        header button { white-space: nowrap; }
+        @media (max-width: 340px) { header button { font-size: 10px !important; } header > div:last-child { gap: 2px; } #btn-reset { width: 1.8rem !important; } }
+        @media (max-width: 380px) { .garland { font-size: 0.7rem; } header button { padding-left: 0.2rem; padding-right: 0.2rem; } #btn-reset { width: 2.1rem; } #btn-complete { padding-left: .7rem; padding-right: .7rem; } }
+        #palette-area button { min-height: 42px; }
+        #step-tabs button { min-height: 40px; }
+        #zoom-bar button { height: 2.25rem; min-width: 2.5rem; }
+
+        /* 폰 가로 화면: 왼쪽 거울, 오른쪽 화장대 */
+        @media (orientation: landscape) and (max-height: 540px) {
+            body {
+                display: grid !important;
+                grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+                grid-template-rows: auto auto minmax(0, 1fr) auto;
+                column-gap: 0.5rem;
+                padding-left: env(safe-area-inset-left); padding-right: env(safe-area-inset-right);
+            }
+            header { grid-column: 1 / 3; grid-row: 1; padding-bottom: 0.3rem; padding-top: 0.3rem; flex-wrap: nowrap !important; }
+            main { display: contents !important; }
+            #mirror-stage { grid-column: 1; grid-row: 2 / 5; z-index: 10; height: 100%; }
+            #info-wrap { grid-column: 2; grid-row: 2; display: flex !important; padding: 0.35rem 0.5rem 0 0; }
+            #info-wrap > div { position: static !important; max-width: none !important; width: 100% !important; flex-direction: row !important; }
+            #info-wrap > div > div:first-child { flex: 1; }
+            #zoom-bar-desktop-slot { display: none !important; }
+            #client-request-text { display: block !important; font-size: 10.5px; line-height: 1.3; }
+            #zoom-bar { grid-column: 2; grid-row: 3; display: flex !important; justify-self: center; align-self: center; }
+            #zoom-bar button { height: 1.9rem; }
+            footer { grid-column: 2; grid-row: 4; min-width: 0; border-radius: 1rem 0 0 0; }
+            #slider-controls { padding-top: 0.1rem; padding-bottom: 0.1rem; }
+            #palette-area { min-height: 0; padding-top: 0.25rem; padding-bottom: 0.25rem; justify-content: flex-start; }
+            #step-tabs { padding-top: 0.25rem; padding-bottom: 0.25rem; }
+            #complete-card { max-width: 40rem; display: grid; grid-template-columns: auto 1fr; column-gap: 1rem; align-items: center; }
+            #complete-card > * { grid-column: 2; }
+            #complete-card > #photo-frame { grid-column: 1; grid-row: 1 / 7; margin: 0; width: 12rem; height: 15rem; }
+        }
+        @media (orientation: landscape) and (max-height: 345px) {
+            #zoom-bar { display: none !important; }
+            #client-request-text { display: none !important; }
+        }
+    </style>
+</head>
+<body class="flex flex-col justify-between overflow-hidden relative">
+
+    <!-- 크리스마스 눈송이 배경 레이어 -->
+    <div id="snow-container" class="fixed inset-0 pointer-events-none overflow-hidden z-0"></div>
+
+    <!-- 상단 헤더 & 툴바 (모바일 2줄 / 데스크톱 1줄 반응형) -->
+    <header class="safe-top w-full bg-gradient-to-r from-red-900 via-red-800 to-emerald-950 text-white border-b-2 border-amber-300/60 px-2.5 sm:px-3 pb-1.5 sm:pb-2 flex flex-wrap lg:flex-nowrap items-center justify-between gap-y-1.5 gap-x-2 z-20 shadow-md shrink-0">
+        <!-- 좌측 로고 & 손님 정보 -->
+        <div class="flex items-center gap-2 min-w-0">
+            <div class="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-gradient-to-tr from-amber-400 to-red-500 flex items-center justify-center text-white shadow-md border border-amber-200 shrink-0">
+                <i class="fa-solid fa-sleigh text-xs sm:text-sm"></i>
+            </div>
+            <div class="min-w-0">
+                <div class="flex items-center gap-1.5">
+                    <h1 class="title-font text-sm sm:text-lg text-amber-100 leading-none tracking-wide truncate">크리스마스 뷰티 살롱</h1>
+                    <span class="hidden sm:inline-block px-1.5 py-0.5 rounded-full bg-amber-400/20 border border-amber-300/50 text-[9px] text-amber-200 font-bold shrink-0">HOLIDAY</span>
+                </div>
+                <div class="flex items-center gap-2 mt-0.5">
+                    <span id="header-client-badge" class="text-[10px] text-rose-200 font-medium truncate">1번째 손님 · 루시</span>
+                    <span class="text-[10px] text-amber-300 font-bold shrink-0"><i class="fa-solid fa-star mr-0.5"></i><span id="total-stars-display">0</span></span>
+                </div>
+            </div>
+        </div>
+
+        <!-- 메이크업 완료 버튼 -->
+        <button id="btn-complete" type="button" class="lg:order-3 px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-xl bg-gradient-to-r from-amber-400 via-amber-500 to-yellow-500 text-red-950 font-extrabold text-[11px] sm:text-xs shadow-lg hover:brightness-105 active:scale-95 transition flex items-center gap-1 border border-amber-200 shrink-0">
+            <i class="fa-solid fa-gift"></i>
+            <span class="sm:hidden">완료</span>
+            <span class="hidden sm:inline">메이크업 완료</span>
+        </button>
+
+        <!-- 유틸리티 버튼 그룹 -->
+        <div class="lg:order-2 w-full lg:w-auto lg:ml-auto flex items-center justify-between lg:justify-end gap-1 sm:gap-1.5">
+            <!-- 캐롤 BGM 토글 -->
+            <button id="btn-bgm" type="button" title="크리스마스 캐롤 BGM 켜기/끄기" class="flex-1 lg:flex-none justify-center px-2 py-1.5 sm:px-2.5 sm:py-1.5 rounded-xl bg-emerald-600/85 hover:bg-emerald-500 text-amber-100 active:scale-95 transition flex items-center gap-1 text-[11px] sm:text-xs font-bold border border-amber-300/50 min-h-[32px]">
+                <i id="bgm-icon" class="fa-solid fa-music"></i>
+                <span id="bgm-text" class="lg:hidden xl:inline">캐롤 ON</span>
+            </button>
+
+            <!-- 실행 취소 -->
+            <button id="btn-undo" type="button" title="실행 취소" class="flex-1 lg:flex-none justify-center px-2 py-1.5 sm:px-2.5 sm:py-1.5 rounded-xl bg-white/15 hover:bg-white/25 text-amber-50 active:scale-95 transition flex items-center gap-1 text-[11px] sm:text-xs font-medium border border-white/15 min-h-[32px]">
+                <i class="fa-solid fa-rotate-left"></i>
+                <span class="lg:hidden xl:inline">되돌리기</span>
+            </button>
+
+            <!-- 면봉(지우개) 모드 -->
+            <button id="btn-eraser" type="button" title="클렌징 면봉 (부분 지우기)" class="flex-1 lg:flex-none justify-center px-2 py-1.5 sm:px-2.5 sm:py-1.5 rounded-xl bg-white/15 hover:bg-white/25 text-amber-50 active:scale-95 transition flex items-center gap-1 text-[11px] sm:text-xs font-medium border border-white/15 min-h-[32px]">
+                <i class="fa-solid fa-eraser"></i>
+                <span class="lg:hidden xl:inline">면봉</span>
+            </button>
+
+            <!-- Before / After 비교 (길게 누르는 동안 브라우저 메뉴 방지) -->
+            <button id="btn-compare" type="button" oncontextmenu="return false;" title="누르고 있으면 민낯 비교" class="canvas-touch flex-1 lg:flex-none justify-center px-2 py-1.5 sm:px-2.5 sm:py-1.5 rounded-xl bg-amber-500/30 hover:bg-amber-500/40 text-amber-100 active:scale-95 transition flex items-center gap-1 text-[11px] sm:text-xs font-medium border border-amber-300/40 min-h-[32px]">
+                <i class="fa-solid fa-eye"></i>
+                <span class="lg:hidden xl:inline">전/후</span>
+            </button>
+
+            <!-- 전체 초기화 -->
+            <button id="btn-reset" type="button" title="클렌징 (전체 초기화)" class="px-2.5 py-1.5 sm:px-2.5 sm:py-1.5 rounded-xl bg-white/15 hover:bg-white/25 text-amber-50 active:scale-95 transition flex items-center justify-center text-xs font-medium border border-white/15 min-h-[32px]">
+                <i class="fa-solid fa-soap"></i>
+            </button>
+        </div>
+    </header>
+
+    <!-- 중앙 캔버스 작업 영역 -->
+    <main class="relative flex-1 min-h-0 w-full flex flex-col lg:flex-row items-center justify-between lg:justify-center gap-1.5 lg:gap-0 px-2 pt-1.5 pb-1 lg:p-4 overflow-hidden z-10">
+
+        <!-- 상단/좌우 정보 카드 영역 -->
+        <div id="info-wrap" class="w-full flex flex-col gap-1 shrink-0 z-10 lg:contents">
+            <!-- 손님 의뢰 카드 & 데스크톱 줌 슬롯 -->
+            <div class="w-full lg:absolute lg:top-2.5 lg:left-2.5 lg:max-w-[240px] flex flex-col gap-1.5">
+                <div class="bg-white/95 backdrop-blur-md px-2.5 py-1.5 lg:p-2.5 rounded-2xl shadow-sm lg:shadow-md border border-red-200/80 lg:border-2">
+                    <button id="btn-client-toggle" type="button" class="w-full flex items-center justify-between gap-2 text-left lg:cursor-default">
+                        <span id="client-name-tag" class="text-[11px] font-extrabold text-red-800 flex items-center gap-1 truncate">
+                            <i class="fa-solid fa-candy-cane text-red-600"></i>
+                            <span>손님 #1 루시</span>
+                        </span>
+                        <span class="flex items-center gap-1 shrink-0">
+                            <span id="client-theme-tag" class="px-1.5 py-0.5 rounded-md bg-emerald-100 text-emerald-800 text-[9px] font-bold">크리스마스 파티</span>
+                            <i id="client-chevron" class="fa-solid fa-chevron-down text-[10px] text-red-400 lg:hidden transition-transform duration-200"></i>
+                        </span>
+                    </button>
+                    <p id="client-request-text" class="hidden lg:block mt-1 text-[11px] text-slate-700 leading-snug font-medium">
+                        "연말 파티의 주인공이 되고 싶어요! 반짝이는 글리터와 레드 립, 화려한 파티룩을 부탁해요!"
+                    </p>
+                </div>
+
+                <!-- 데스크톱 전용 줌 컨트롤 배치 위치 -->
+                <div class="hidden lg:flex gap-1 bg-white/90 backdrop-blur-sm p-1 rounded-2xl shadow-sm border border-amber-200 w-fit" id="zoom-bar-desktop-slot"></div>
+            </div>
+
+            <!-- 현재 단계 팁 & 베이스 커버리지 게이지 & 눈썹 가이드 -->
+            <div class="w-full lg:w-auto lg:absolute lg:top-2.5 lg:right-2.5 flex flex-row lg:flex-col items-center lg:items-end justify-between gap-1.5 lg:max-w-[200px] pointer-events-none">
+                <div id="step-guide-badge" class="flex-1 lg:flex-none min-w-0 bg-white/95 backdrop-blur-sm px-2.5 py-1 lg:px-3 lg:py-1.5 rounded-2xl shadow-sm border border-amber-200 text-[10px] lg:text-[11px] text-red-900 font-medium flex items-center lg:items-start gap-1.5 text-left lg:text-right">
+                    <span class="w-1.5 h-1.5 lg:w-2 lg:h-2 rounded-full bg-red-600 animate-pulse shrink-0 lg:mt-1"></span>
+                    <span id="step-tip-text" class="truncate lg:whitespace-normal">퍼프로 잡티와 다크서클을 톡톡 두드려 가려주세요!</span>
+                </div>
+
+                <!-- 베이스 단계 전용 커버리지 게이지 -->
+                <div id="coverage-box" class="shrink-0 bg-white/95 backdrop-blur-sm px-2 py-1 lg:px-2.5 lg:py-1.5 rounded-2xl shadow-sm border border-amber-200 flex items-center gap-1.5">
+                    <span class="text-[10px] font-bold text-red-700 whitespace-nowrap">커버</span>
+                    <div class="w-12 sm:w-20 h-2 bg-red-100 rounded-full overflow-hidden">
+                        <div id="coverage-bar" class="h-full bg-gradient-to-r from-amber-400 to-red-600 transition-all duration-300" style="width: 0%"></div>
+                    </div>
+                    <span id="coverage-text" class="text-[10px] font-bold text-red-800 w-7 text-right">0%</span>
+                </div>
+
+                <!-- 눈썹 가이드라인 토글 (아이브로우 단계에서만 표시) -->
+                <button id="btn-brow-guide" type="button" class="hidden shrink-0 pointer-events-auto bg-white/95 px-2.5 py-1 lg:px-3 lg:py-1.5 rounded-2xl shadow-sm border border-amber-300 text-[10px] lg:text-xs font-bold text-red-800 hover:bg-red-50 active:scale-95 transition flex items-center gap-1 whitespace-nowrap">
+                    <i class="fa-solid fa-ruler-combined"></i>
+                    <span id="brow-guide-label">눈썹 가이드: ON</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- 거울 스테이지 (남은 공간에서 520:640 원본 비율 유지) -->
+        <div id="mirror-stage" class="relative flex-1 min-h-0 w-full flex items-center justify-center overflow-hidden">
+            <div id="mirror-container" class="vanity-mirror rounded-[2rem] sm:rounded-[2.5rem] overflow-hidden flex items-center justify-center shrink-0">
+                <!-- 크리스마스 상단 가랜드 장식 -->
+                <div class="absolute top-0 left-0 right-0 flex justify-between px-3 sm:px-4 pt-1.5 sm:pt-2 pointer-events-none z-10 whitespace-nowrap garland text-sm sm:text-lg opacity-95 drop-shadow">
+                    <span>🎄✨</span>
+                    <span>🔔❄️🔔</span>
+                    <span>✨🎄</span>
+                </div>
+
+                <!-- 메인 렌더링 캔버스 (고정 논리 비율 520x640, 멀티터치 핀치 줌 지원) -->
+                <canvas id="makeup-canvas" oncontextmenu="return false;" class="canvas-touch w-full h-full block"></canvas>
+
+                <!-- 커스텀 브러시 커서 (데스크톱 마우스 전용) -->
+                <div id="tool-cursor" class="pointer-events-none fixed z-50 hidden transform -translate-x-1/2 -translate-y-1/2 flex items-center justify-center">
+                    <div id="cursor-ring" class="rounded-full border-2 border-red-500/80 bg-white/10 shadow-sm"></div>
+                    <div id="cursor-icon" class="absolute -bottom-5 -right-5 w-7 h-7 rounded-full bg-white shadow-md border border-amber-300 flex items-center justify-center text-red-600 text-xs">
+                        <i class="fa-solid fa-paintbrush"></i>
+                    </div>
+                </div>
+
+                <!-- Before 표시 배지 -->
+                <div id="before-badge" class="hidden absolute bottom-3 left-1/2 -translate-x-1/2 bg-black/75 text-white px-3.5 py-1 rounded-full text-[11px] font-bold tracking-wider backdrop-blur-sm whitespace-nowrap z-20 border border-white/20">
+                    BEFORE (민낯 원본)
+                </div>
+            </div>
+        </div>
+
+        <!-- 줌 & 화면 이동 컨트롤 바 -->
+        <div id="zoom-bar" class="shrink-0 flex items-center gap-1.5 bg-white/92 backdrop-blur-sm px-2 py-1 rounded-2xl shadow-sm border border-amber-200 z-10 lg:hidden">
+            <button id="btn-zoom-in" type="button" class="w-8 h-7 lg:w-7 lg:h-7 rounded-xl bg-red-50 hover:bg-red-100 text-red-800 flex items-center justify-center text-xs active:scale-90 transition" title="확대">
+                <i class="fa-solid fa-magnifying-glass-plus"></i>
+            </button>
+            <button id="btn-zoom-out" type="button" class="w-8 h-7 lg:w-7 lg:h-7 rounded-xl bg-red-50 hover:bg-red-100 text-red-800 flex items-center justify-center text-xs active:scale-90 transition" title="축소">
+                <i class="fa-solid fa-magnifying-glass-minus"></i>
+            </button>
+            <button id="btn-pan-toggle" type="button" class="w-8 h-7 lg:w-7 lg:h-7 rounded-xl bg-red-50 hover:bg-red-100 text-red-800 flex items-center justify-center text-xs active:scale-90 transition" title="화면 이동 모드">
+                <i class="fa-solid fa-hand"></i>
+            </button>
+            <button id="btn-zoom-reset" type="button" class="px-2 h-7 rounded-xl bg-red-50 hover:bg-red-100 text-red-800 flex items-center justify-center text-[10px] font-bold active:scale-90 transition" title="원래 크기로">
+                100%
+            </button>
+            <span class="lg:hidden text-[9px] text-red-400 font-medium pl-0.5 whitespace-nowrap">두 손가락 줌</span>
+        </div>
+
+        <!-- 알림 토스트 메시지 컨테이너 -->
+        <div id="toast-container" class="fixed top-20 lg:top-16 left-1/2 -translate-x-1/2 z-50 pointer-events-none w-full max-w-[92vw] h-10"></div>
+    </main>
+
+    <!-- 하단 화장대 컨트롤 패널 -->
+    <footer class="safe-bottom w-full bg-white/95 backdrop-blur-md border-t-2 border-amber-200/80 shadow-[0_-4px_20px_rgba(153,27,27,0.12)] z-20 flex flex-col shrink-0">
+
+        <!-- 브러시 크기 & 농도 슬라이더 바 -->
+        <div id="slider-controls" class="px-3 sm:px-4 py-1.5 sm:py-2 bg-red-50/75 border-b border-red-100 flex flex-nowrap items-center justify-center gap-3 sm:gap-8">
+            <div class="flex items-center gap-1.5 sm:gap-2 flex-1 max-w-[215px] min-w-0">
+                <i class="fa-solid fa-circle text-[7px] text-red-500 shrink-0"></i>
+                <span class="text-[11px] sm:text-xs font-bold text-red-900 whitespace-nowrap">크기</span>
+                <input type="range" id="slider-size" min="4" max="65" value="28" class="w-full min-w-[50px]">
+                <span id="val-size" class="text-[11px] sm:text-xs font-medium text-red-700 w-6 text-right shrink-0">28</span>
+            </div>
+            <div class="flex items-center gap-1.5 sm:gap-2 flex-1 max-w-[215px] min-w-0">
+                <i class="fa-solid fa-droplet text-[11px] text-red-500 shrink-0"></i>
+                <span class="text-[11px] sm:text-xs font-bold text-red-900 whitespace-nowrap">농도</span>
+                <input type="range" id="slider-opacity" min="5" max="100" value="45" class="w-full min-w-[50px]">
+                <span id="val-opacity" class="text-[11px] sm:text-xs font-medium text-red-700 w-8 text-right shrink-0">45%</span>
+            </div>
+        </div>
+
+        <!-- 헤어 컬러 서브바 (헤어 단계에서만 표시) -->
+        <div id="hair-color-bar" class="scroll-touch-x hidden px-3 py-1.5 bg-amber-50/90 border-b border-amber-200/60 flex items-center justify-start sm:justify-center gap-2 overflow-x-auto no-scrollbar">
+            <span class="text-[11px] font-bold text-amber-900 mr-1 whitespace-nowrap shrink-0"><i class="fa-solid fa-palette mr-1"></i>염색 컬러:</span>
+            <div id="hair-color-swatches" class="flex items-center gap-2 shrink-0"></div>
+        </div>
+
+        <!-- 세부 도구 / 팔레트 영역 -->
+        <div id="palette-area" class="scroll-touch-x px-2.5 sm:px-3 py-1.5 sm:py-2 min-h-[58px] sm:min-h-[72px] flex items-center justify-start sm:justify-center gap-2 overflow-x-auto no-scrollbar">
+            <!-- JS에서 현재 단계에 맞는 팔레트 렌더링 -->
+        </div>
+
+        <!-- 10단계 카테고리 탭 -->
+        <nav id="step-tabs" class="scroll-touch-x flex items-center justify-start xl:justify-center gap-1.5 px-2 py-1.5 sm:py-2 bg-gradient-to-r from-red-50/60 via-white to-emerald-50/60 border-t border-red-100 overflow-x-auto no-scrollbar">
+            <!-- JS에서 10단계 탭 생성 -->
+        </nav>
+    </footer>
+
+    <!-- 초기화 확인 모달 -->
+    <div id="reset-modal" class="hidden fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
+        <div class="modal-pop bg-white rounded-3xl p-5 sm:p-6 max-w-xs w-full max-h-[90dvh] overflow-y-auto shadow-2xl border-2 border-red-100 text-center my-auto">
+            <div class="w-12 h-12 mx-auto rounded-full bg-red-50 text-red-600 flex items-center justify-center text-xl mb-3 border border-red-200">
+                <i class="fa-solid fa-soap"></i>
+            </div>
+            <h2 class="title-font text-lg text-red-900 mb-1">말끔하게 클렌징할까요?</h2>
+            <p class="text-xs text-slate-600 leading-relaxed mb-4">지금까지 한 메이크업과 헤어·의상 변경 내용이 모두 지워지고 민낯으로 돌아갑니다.</p>
+            <div class="flex gap-2">
+                <button id="btn-reset-cancel" type="button" class="flex-1 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs transition active:scale-95">취소</button>
+                <button id="btn-reset-confirm" type="button" class="flex-1 py-2.5 rounded-xl bg-gradient-to-r from-red-600 to-rose-600 hover:brightness-105 text-white font-bold text-xs shadow-md transition active:scale-95">클렌징하기</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 완성 평가 & 다음 손님 모달 -->
+    <div id="complete-modal" class="hidden fixed inset-0 z-50 bg-black/65 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
+        <div id="complete-card" class="modal-pop bg-gradient-to-b from-red-900 via-red-800 to-rose-950 rounded-[2rem] p-4 sm:p-5 max-w-sm w-full max-h-[92dvh] overflow-y-auto shadow-2xl border-2 border-amber-300 text-center relative text-white my-auto">
+            <button id="btn-close-complete" type="button" title="계속 다듬기" class="absolute top-3.5 right-3.5 w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 text-amber-100 flex items-center justify-center text-xs transition">
+                <i class="fa-solid fa-xmark"></i>
+            </button>
+
+            <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-400/20 border border-amber-300/50 text-[10px] font-bold text-amber-200 mb-2">
+                <i class="fa-solid fa-wand-magic-sparkles"></i>
+                <span id="result-client-label">손님 #1 루시 메이크오버 완성!</span>
+            </div>
+
+            <!-- 별점 -->
+            <div id="result-stars" class="text-2xl sm:text-3xl text-amber-300 mb-1.5 tracking-widest drop-shadow"></div>
+            <h2 id="result-title" class="title-font text-xl text-amber-100 mb-1">완벽한 홀리데이 퀸!</h2>
+            <p id="result-comment" class="text-xs text-rose-100 leading-relaxed mb-3 px-2">
+                "우와, 정말 너무 예뻐요! 파티의 주인공이 된 기분이에요!"
+            </p>
+
+            <!-- 완성 포토카드 미리보기 프레임 (길게 눌러 사진 앱 저장 가능) -->
+            <div id="photo-frame" class="relative mx-auto w-44 h-[13.75rem] sm:w-52 sm:h-[16.25rem] rounded-2xl overflow-hidden shadow-xl border-4 border-amber-200 bg-rose-950 mb-3">
+                <img id="result-preview-img" src="" alt="완성된 메이크업 포토카드" class="allow-save w-full h-full object-cover">
+            </div>
+
+            <!-- 평가 태그 배지 -->
+            <div id="result-tags" class="flex flex-wrap justify-center gap-1.5 mb-3"></div>
+
+            <!-- 액션 버튼 -->
+            <div class="flex flex-col gap-2">
+                <div class="flex gap-2">
+                    <button id="btn-retry-makeup" type="button" class="flex-1 py-2.5 rounded-xl bg-white/15 hover:bg-white/25 text-amber-100 font-bold text-xs transition border border-white/20 active:scale-95">
+                        <i class="fa-solid fa-paintbrush mr-1"></i>더 꾸미기
+                    </button>
+                    <button id="btn-next-client" type="button" class="flex-1 py-2.5 rounded-xl bg-gradient-to-r from-amber-400 to-yellow-500 text-red-950 font-extrabold text-xs shadow-lg hover:brightness-105 transition active:scale-95 border border-amber-200">
+                        <i class="fa-solid fa-arrow-right mr-1"></i>다음 손님 맞이
+                    </button>
+                </div>
+                <button id="btn-download-img" type="button" class="w-full py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-600 text-white font-bold text-xs shadow-md transition flex items-center justify-center gap-1.5 border border-emerald-400/40 active:scale-95">
+                    <i class="fa-solid fa-download"></i>
+                    <span>포토카드 이미지 저장</span>
+                </button>
+                <p class="lg:hidden text-[10px] text-amber-200/80 mt-0.5">💡 버튼 저장이 안 될 땐 위 사진을 길게 눌러 저장하세요!</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+    (() => {
+        // ==========================================
+        // 1. 기본 상수 및 손님 / 메이크업 데이터 정의
+        // ==========================================
+        const LOGICAL_W = 520;
+        const LOGICAL_H = 640;
+        const RS = 2; // 고해상도 폰에서도 또렷하도록 2배로 그림
+
+        // 4명의 크리스마스 살롱 손님 데이터
+        const CLIENTS = [
+            {
+                id: 'lucy',
+                name: '루시',
+                theme: '크리스마스 파티',
+                request: '"연말 파티의 주인공이 되고 싶어요! 반짝이는 골드 글리터와 레드 립, 화려한 파티룩을 부탁해요!"',
+                skin: '#FCDFD0',
+                skinShadow: '#E5B09B',
+                skinHighlight: '#FFF2EA',
+                lipBase: '#DF8B8B',
+                eyeColor: '#5B3420',
+                eyeLight: '#9A6341',
+                defaultHairStyle: 'wave',
+                defaultHairColor: '#4A2B1D',
+                defaultOutfit: 'ivory_knit',
+                defaultAccessory: 'none',
+                preferredTags: ['gold', 'red', 'party'],
+                blemishes: [
+                    { x: 176, y: 318, r: 10, type: 'spot' },
+                    { x: 344, y: 344, r: 9, type: 'spot' },
+                    { x: 196, y: 356, r: 11, type: 'redness' },
+                    { x: 260, y: 204, r: 8, type: 'spot' },
+                    { x: 198, y: 304, r: 16, type: 'darkcircle' },
+                    { x: 322, y: 304, r: 16, type: 'darkcircle' }
+                ]
+            },
+            {
+                id: 'minseo',
+                name: '민서',
+                theme: '눈꽃 데이트',
+                request: '"첫눈 오는 날 데이트예요! 여리여리한 핑크·코랄 톤과 눈꽃 스티커, 포근한 니트 느낌으로 꾸며주세요."',
+                skin: '#FDE8E2',
+                skinShadow: '#E2B6B0',
+                skinHighlight: '#FFF7F4',
+                lipBase: '#E39FA8',
+                eyeColor: '#362B38',
+                eyeLight: '#6F5872',
+                defaultHairStyle: 'bob',
+                defaultHairColor: '#2B2024',
+                defaultOutfit: 'green_cardigan',
+                defaultAccessory: 'none',
+                preferredTags: ['pink', 'snow', 'soft'],
+                blemishes: [
+                    { x: 168, y: 348, r: 9, type: 'spot' },
+                    { x: 328, y: 368, r: 8, type: 'spot' },
+                    { x: 260, y: 346, r: 10, type: 'redness' },
+                    { x: 352, y: 324, r: 8, type: 'spot' },
+                    { x: 198, y: 304, r: 15, type: 'darkcircle' },
+                    { x: 322, y: 304, r: 15, type: 'darkcircle' }
+                ]
+            },
+            {
+                id: 'chloe',
+                name: '클로에',
+                theme: '산타 요정 룩',
+                request: '"귀엽고 사랑스러운 산타 요정으로 변신하고 싶어요! 통통 튀는 체리 립과 산타 모자나 루돌프 소품 어때요?"',
+                skin: '#F6D1B8',
+                skinShadow: '#D79D7C',
+                skinHighlight: '#FFEBDD',
+                lipBase: '#D97F78',
+                eyeColor: '#4E5B32',
+                eyeLight: '#8E9C57',
+                defaultHairStyle: 'twintail',
+                defaultHairColor: '#7C4327',
+                defaultOutfit: 'ivory_knit',
+                defaultAccessory: 'none',
+                preferredTags: ['coral', 'santa', 'cute'],
+                blemishes: [
+                    { x: 184, y: 332, r: 10, type: 'redness' },
+                    { x: 338, y: 332, r: 10, type: 'redness' },
+                    { x: 244, y: 432, r: 7, type: 'spot' },
+                    { x: 294, y: 208, r: 8, type: 'spot' },
+                    { x: 198, y: 304, r: 15, type: 'darkcircle' },
+                    { x: 322, y: 304, r: 15, type: 'darkcircle' }
+                ]
+            },
+            {
+                id: 'sophia',
+                name: '소피아',
+                theme: '윈터 퀸 갈라',
+                request: '"고급스러운 겨울 여왕 스타일이 좋아요! 그윽한 플럼·브론즈 음영에 티아라와 버건디 립을 추천해주세요."',
+                skin: '#EBC2A4',
+                skinShadow: '#C78E6A',
+                skinHighlight: '#FBE0CC',
+                lipBase: '#C8726E',
+                eyeColor: '#3C271F',
+                eyeLight: '#7A523F',
+                defaultHairStyle: 'updo',
+                defaultHairColor: '#1E191B',
+                defaultOutfit: 'green_cardigan',
+                defaultAccessory: 'none',
+                preferredTags: ['plum', 'queen', 'glam'],
+                blemishes: [
+                    { x: 162, y: 356, r: 9, type: 'spot' },
+                    { x: 348, y: 350, r: 10, type: 'spot' },
+                    { x: 222, y: 198, r: 9, type: 'spot' },
+                    { x: 278, y: 428, r: 7, type: 'spot' },
+                    { x: 198, y: 304, r: 16, type: 'darkcircle' },
+                    { x: 322, y: 304, r: 16, type: 'darkcircle' }
+                ]
+            }
+        ];
+
+        // 10단계 메이크업 & 스타일링 카테고리 정의
+        const STEPS = [
+            {
+                id: 'base', name: '베이스', icon: 'fa-droplet',
+                tip: '퍼프로 잡티와 다크서클을 톡톡 두드려 매끈하게 가려주세요!',
+                defaultSize: 34, defaultOpacity: 50,
+                items: [
+                    { id: 'b_porcelain', name: '포슬린', color: '#FFEFE5', type: 'base', tag: 'snow' },
+                    { id: 'b_ivory', name: '아이보리', color: '#FDE4D4', type: 'base', tag: 'soft' },
+                    { id: 'b_beige', name: '내추럴', color: '#F4CEB3', type: 'base', tag: 'warm' },
+                    { id: 'b_sand', name: '허니샌드', color: '#E8BB97', type: 'base', tag: 'glam' },
+                    { id: 'b_pink', name: '핑크톤업', color: '#FFE3E8', type: 'base', tag: 'pink' }
+                ]
+            },
+            {
+                id: 'brow', name: '눈썹', icon: 'fa-pen-nib',
+                tip: '가이드라인을 따라 눈썹 결을 살려 부드럽게 채워주세요!',
+                defaultSize: 9, defaultOpacity: 65,
+                items: [
+                    { id: 'br_black', name: '차콜블랙', color: '#2F2A2C', type: 'brow', tag: 'queen' },
+                    { id: 'br_dark', name: '다크브라운', color: '#4E372D', type: 'brow', tag: 'party' },
+                    { id: 'br_choco', name: '초코브라운', color: '#6E4A36', type: 'brow', tag: 'soft' },
+                    { id: 'br_ash', name: '애쉬타우프', color: '#7D6E68', type: 'brow', tag: 'snow' },
+                    { id: 'br_auburn', name: '레드브라운', color: '#8C4332', type: 'brow', tag: 'coral' }
+                ]
+            },
+            {
+                id: 'shadow', name: '섀도우', icon: 'fa-palette',
+                tip: '눈두덩이를 좌우로 쓸어주듯 은은한 음영을 입혀보세요!',
+                defaultSize: 24, defaultOpacity: 36,
+                items: [
+                    { id: 'sh_champagne', name: '샴페인', color: '#F1CFA8', type: 'shadow', tag: 'gold' },
+                    { id: 'sh_rose', name: '로즈골드', color: '#E09794', type: 'shadow', tag: 'pink' },
+                    { id: 'sh_coral', name: '코랄피치', color: '#EC9A7C', type: 'shadow', tag: 'coral' },
+                    { id: 'sh_bronze', name: '브론즈', color: '#9D694D', type: 'shadow', tag: 'gold' },
+                    { id: 'sh_plum', name: '버건디플럼', color: '#823D54', type: 'shadow', tag: 'plum' },
+                    { id: 'sh_ice', name: '아이스블루', color: '#9FC5E8', type: 'shadow', tag: 'snow' },
+                    { id: 'sh_holly', name: '에메랄드', color: '#3B7A63', type: 'shadow', tag: 'party' },
+                    { id: 'sh_cocoa', name: '딥코코아', color: '#5A3A31', type: 'shadow', tag: 'glam' }
+                ]
+            },
+            {
+                id: 'glitter', name: '글리터', icon: 'fa-wand-magic-sparkles',
+                tip: '눈 앞머리와 눈두덩이에 콕콕! 조명 아래 반짝이는 마법을 더해요!',
+                defaultSize: 18, defaultOpacity: 85,
+                items: [
+                    { id: 'gl_gold', name: '골드스타', color: '#FCD34D', accent: '#FFFBEB', type: 'glitter', tag: 'gold' },
+                    { id: 'gl_snow', name: '실버스노우', color: '#E0F2FE', accent: '#FFFFFF', type: 'glitter', tag: 'snow' },
+                    { id: 'gl_rose', name: '로즈펄', color: '#FBCFE8', accent: '#FFF1F2', type: 'glitter', tag: 'pink' },
+                    { id: 'gl_ruby', name: '루비글램', color: '#FB7185', accent: '#FFE4E6', type: 'glitter', tag: 'red' },
+                    { id: 'gl_aurora', name: '오로라', color: '#C4B5FD', accent: '#E0F2FE', type: 'glitter', tag: 'plum' }
+                ]
+            },
+            {
+                id: 'liner', name: '아이&래쉬', icon: 'fa-eye',
+                tip: '아이라인으로 눈꼬리를 또렷하게 빼고, 마스카라로 속눈썹을 올려요!',
+                defaultSize: 6, defaultOpacity: 85,
+                items: [
+                    { id: 'ln_black', name: '블랙라이너', color: '#1F1B1D', type: 'liner', tag: 'party' },
+                    { id: 'ln_brown', name: '브라운라이너', color: '#4E3124', type: 'liner', tag: 'soft' },
+                    { id: 'ln_wine', name: '와인버건디', color: '#6E2235', type: 'liner', tag: 'plum' },
+                    { id: 'ms_black', name: '볼륨마스카라', color: '#1A1618', type: 'mascara', tag: 'glam' },
+                    { id: 'ms_brown', name: '브라운마스카라', color: '#462E22', type: 'mascara', tag: 'soft' }
+                ]
+            },
+            {
+                id: 'blush', name: '블러셔', icon: 'fa-face-smile-beam',
+                tip: '두 볼에 생기 있는 블러셔를, 콧대엔 하이라이터를 톡톡 발라주세요!',
+                defaultSize: 34, defaultOpacity: 30,
+                items: [
+                    { id: 'bl_pink', name: '베리핑크', color: '#F07DA0', type: 'blush', tag: 'pink' },
+                    { id: 'bl_coral', name: '피치코랄', color: '#F28E74', type: 'blush', tag: 'coral' },
+                    { id: 'bl_rose', name: '윈터로즈', color: '#D46A7A', type: 'blush', tag: 'red' },
+                    { id: 'bl_plum', name: '모브플럼', color: '#B46982', type: 'blush', tag: 'plum' },
+                    { id: 'hl_pearl', name: '하이라이터', color: '#FFF7E6', type: 'highlight', tag: 'gold' },
+                    { id: 'ct_soft', name: '쉐딩음영', color: '#BA8B73', type: 'contour', tag: 'glam' }
+                ]
+            },
+            {
+                id: 'lip', name: '립', icon: 'fa-kiss-wink-heart',
+                tip: '입술 위를 쓱쓱 칠하면 선 밖으로 번지지 않고 예쁘게 채워져요!',
+                defaultSize: 20, defaultOpacity: 75,
+                items: [
+                    { id: 'lp_crimson', name: '산타레드', color: '#C81E2B', gloss: true, type: 'lip', tag: 'red' },
+                    { id: 'lp_cherry', name: '체리루비', color: '#D92652', gloss: true, type: 'lip', tag: 'cute' },
+                    { id: 'lp_coral', name: '애플코랄', color: '#E05248', gloss: true, type: 'lip', tag: 'coral' },
+                    { id: 'lp_mlbb', name: '로즈MLBB', color: '#C2666E', gloss: false, type: 'lip', tag: 'soft' },
+                    { id: 'lp_pink', name: '캔디핑크', color: '#EA6996', gloss: true, type: 'lip', tag: 'pink' },
+                    { id: 'lp_plum', name: '와인플럼', color: '#861F41', gloss: true, type: 'lip', tag: 'plum' },
+                    { id: 'lp_gloss', name: '유리광글로스', color: '#FFCBD4', gloss: true, isGlossOnly: true, type: 'lip', tag: 'snow' }
+                ]
+            },
+            {
+                id: 'sticker', name: '스티커', icon: 'fa-snowflake',
+                tip: '볼이나 눈 밑을 톡 터치해 귀여운 홀리데이 파츠를 붙여보세요!',
+                defaultSize: 24, defaultOpacity: 100,
+                items: [
+                    { id: 'st_snow', name: '눈꽃', emoji: '❄️', type: 'sticker', tag: 'snow' },
+                    { id: 'st_star', name: '별빛', emoji: '⭐', type: 'sticker', tag: 'gold' },
+                    { id: 'st_sparkle', name: '반짝', emoji: '✨', type: 'sticker', tag: 'gold' },
+                    { id: 'st_heart', name: '하트', emoji: '💖', type: 'sticker', tag: 'pink' },
+                    { id: 'st_bow', name: '리본', emoji: '🎀', type: 'sticker', tag: 'cute' },
+                    { id: 'st_gem', name: '보석', emoji: '💎', type: 'sticker', tag: 'queen' },
+                    { id: 'st_candy', name: '캔디', emoji: '🍬', type: 'sticker', tag: 'santa' },
+                    { id: 'st_tree', name: '트리', emoji: '🎄', type: 'sticker', tag: 'party' },
+                    { id: 'st_deer', name: '루돌프', emoji: '🦌', type: 'sticker', tag: 'santa' }
+                ]
+            },
+            {
+                id: 'hair', name: '헤어', icon: 'fa-scissors',
+                tip: '스타일을 고르고 위쪽 염색 팔레트로 어울리는 컬러를 입혀주세요!',
+                defaultSize: 20, defaultOpacity: 100,
+                items: [
+                    { id: 'wave', name: '여신 웨이브', emoji: '〰️', type: 'hair', tag: 'party' },
+                    { id: 'bob', name: '러블리 단발', emoji: '💁‍♀️', type: 'hair', tag: 'soft' },
+                    { id: 'twintail', name: '요정 트윈테일', emoji: '🎀', type: 'hair', tag: 'cute' },
+                    { id: 'updo', name: '갈라 업스타일', emoji: '👑', type: 'hair', tag: 'queen' },
+                    { id: 'straight', name: '실키 생머리', emoji: '✨', type: 'hair', tag: 'snow' }
+                ]
+            },
+            {
+                id: 'outfit', name: '의상&소품', icon: 'fa-shirt',
+                tip: '크리스마스 의상과 머리 장식을 매치해 룩을 완벽히 마무리해요!',
+                defaultSize: 20, defaultOpacity: 100,
+                items: [
+                    { id: 'santa_cape', name: '산타 벨벳 케이프', emoji: '🤶', type: 'outfit', tag: 'santa' },
+                    { id: 'emerald_gown', name: '에메랄드 드레스', emoji: '💚', type: 'outfit', tag: 'party' },
+                    { id: 'ivory_knit', name: '포근 눈꽃 니트', emoji: '🧶', type: 'outfit', tag: 'soft' },
+                    { id: 'ruby_velvet', name: '루비 갈라 드레스', emoji: '👗', type: 'outfit', tag: 'queen' },
+                    { id: 'green_cardigan', name: '트리 가디건', emoji: '🎄', type: 'outfit', tag: 'cute' },
+                    { id: 'acc_none', name: '소품 없음', emoji: '🚫', accId: 'none', type: 'accessory' },
+                    { id: 'acc_santa', name: '산타 모자', emoji: '🎅', accId: 'santa_hat', type: 'accessory', tag: 'santa' },
+                    { id: 'acc_antler', name: '루돌프 뿔', emoji: '🦌', accId: 'antlers', type: 'accessory', tag: 'cute' },
+                    { id: 'acc_tiara', name: '윈터 티아라', emoji: '👑', accId: 'tiara', type: 'accessory', tag: 'queen' },
+                    { id: 'acc_holly', name: '홀리 리본', emoji: '🎀', accId: 'holly_bow', type: 'accessory', tag: 'red' }
+                ]
+            }
+        ];
+
+        const HAIR_COLORS = [
+            { name: '에스프레소', color: '#1E191B' },
+            { name: '초코브라운', color: '#4A2B1D' },
+            { name: '체스트넛', color: '#7C4327' },
+            { name: '와인버건디', color: '#6E2235' },
+            { name: '밀크티블론드', color: '#D4B07A' },
+            { name: '애쉬실버', color: '#B4BAC4' },
+            { name: '로즈골드', color: '#C9837D' }
+        ];
+
+        // ==========================================
+        // 2. Tone.js 사운드 & 크리스마스 캐롤 BGM 엔진
+        // ==========================================
+        const SoundFX = {
+            initialized: false,
+            synth: null,
+            sfxSynth: null,
+            bgmEnabled: true,
+            bgmPlaying: false,
+            bgmTimer: null,
+            bgmStep: 0,
+            lastSfxTime: 0,
+
+            // 징글벨 오르골 멜로디 시퀀스
+            melody: [
+                { n: 'E5', d: '8n' }, { n: 'E5', d: '8n' }, { n: 'E5', d: '4n' }, null,
+                { n: 'E5', d: '8n' }, { n: 'E5', d: '8n' }, { n: 'E5', d: '4n' }, null,
+                { n: 'E5', d: '8n' }, { n: 'G5', d: '8n' }, { n: 'C5', d: '8n' }, { n: 'D5', d: '8n' },
+                { n: 'E5', d: '2n' }, null, null, null,
+                { n: 'F5', d: '8n' }, { n: 'F5', d: '8n' }, { n: 'F5', d: '8n' }, { n: 'F5', d: '8n' },
+                { n: 'F5', d: '8n' }, { n: 'E5', d: '8n' }, { n: 'E5', d: '8n' }, { n: 'E5', d: '8n' },
+                { n: 'E5', d: '8n' }, { n: 'D5', d: '8n' }, { n: 'D5', d: '8n' }, { n: 'E5', d: '8n' },
+                { n: 'D5', d: '4n' }, null, { n: 'G5', d: '4n' }, null
+            ],
+
+            async init() {
+                if (typeof Tone === 'undefined') return;
+                if (this.starting) return;
+                if (!this.initialized) {
+                    this.starting = true;
+                    try {
+                        await Tone.start();
+                        if (Tone.context && Tone.context.state !== 'running') {
+                            await Tone.context.resume();
+                        }
+                        this.synth = new Tone.PolySynth(Tone.Synth, {
+                            oscillator: { type: 'triangle' },
+                            envelope: { attack: 0.02, decay: 0.25, sustain: 0.12, release: 0.65 }
+                        }).toDestination();
+                        this.synth.volume.value = -16;
+
+                        this.sfxSynth = new Tone.Synth({
+                            oscillator: { type: 'sine' },
+                            envelope: { attack: 0.005, decay: 0.12, sustain: 0.02, release: 0.18 }
+                        }).toDestination();
+                        this.sfxSynth.volume.value = -14;
+
+                        this.initialized = true;
+                    } catch (e) {
+                        console.warn('오디오 초기화 대기 중:', e);
+                    }
+                    this.starting = false;
+                } else if (Tone.context && Tone.context.state !== 'running') {
+                    try {
+                        await Tone.context.resume();
+                    } catch (e) {}
+                }
+                if (this.initialized && this.bgmEnabled && !this.bgmPlaying) {
+                    this.startBGM();
+                }
+            },
+
+            startBGM() {
+                if (!this.initialized || this.bgmPlaying) return;
+                this.bgmPlaying = true;
+                this.bgmTimer = setInterval(() => {
+                    if (document.hidden || !this.bgmEnabled || !this.synth || Tone.context.state !== 'running') return;
+                    const note = this.melody[this.bgmStep % this.melody.length];
+                    this.bgmStep++;
+                    if (note) {
+                        try {
+                            this.synth.triggerAttackRelease(note.n, note.d);
+                        } catch (e) {}
+                    }
+                }, 260);
+            },
+
+            stopBGM() {
+                this.bgmPlaying = false;
+                if (this.bgmTimer) {
+                    clearInterval(this.bgmTimer);
+                    this.bgmTimer = null;
+                }
+            },
+
+            toggleBGM() {
+                this.bgmEnabled = !this.bgmEnabled;
+                if (this.bgmEnabled) {
+                    this.init();
+                } else {
+                    this.stopBGM();
+                }
+                this.updateBGMUI();
+            },
+
+            updateBGMUI() {
+                const btn = document.getElementById('btn-bgm');
+                const icon = document.getElementById('bgm-icon');
+                const txt = document.getElementById('bgm-text');
+                if (!btn) return;
+                if (this.bgmEnabled) {
+                    btn.className = btn.className.replace(/bg-slate-600\/80/g, 'bg-emerald-600/85');
+                    icon.className = 'fa-solid fa-music';
+                    txt.textContent = '캐롤 ON';
+                } else {
+                    btn.className = btn.className.replace(/bg-emerald-600\/85/g, 'bg-slate-600/80');
+                    icon.className = 'fa-solid fa-volume-xmark';
+                    txt.textContent = '캐롤 OFF';
+                }
+            },
+
+            play(kind) {
+                if (!this.initialized || !this.sfxSynth || !Tone.context || Tone.context.state !== 'running') return;
+                const now = Date.now();
+                if (kind === 'brush' && now - this.lastSfxTime < 140) return;
+                this.lastSfxTime = now;
+                try {
+                    if (kind === 'tap') {
+                        this.sfxSynth.triggerAttackRelease('C6', '32n');
+                    } else if (kind === 'brush') {
+                        const notes = ['G5', 'A5', 'B5', 'C6', 'D6'];
+                        this.sfxSynth.triggerAttackRelease(notes[Math.floor(Math.random() * notes.length)], '32n');
+                    } else if (kind === 'sticker') {
+                        this.sfxSynth.triggerAttackRelease('E6', '16n');
+                    } else if (kind === 'switch') {
+                        this.sfxSynth.triggerAttackRelease('G5', '32n');
+                    } else if (kind === 'fanfare' && this.synth) {
+                        const t = Tone.now();
+                        this.synth.triggerAttackRelease('C5', '8n', t);
+                        this.synth.triggerAttackRelease('E5', '8n', t + 0.1);
+                        this.synth.triggerAttackRelease('G5', '8n', t + 0.2);
+                        this.synth.triggerAttackRelease(['C5', 'E5', 'G5', 'C6'], '2n', t + 0.32);
+                    }
+                } catch (e) {}
+            }
+        };
+
+        // ==========================================
+        // 3. 오프스크린 레이어 캔버스 및 앱 상태 관리
+        // ==========================================
+        const mainCanvas = document.getElementById('makeup-canvas');
+        const mainCtx = mainCanvas.getContext('2d');
+
+        function createOffscreen() {
+            const c = document.createElement('canvas');
+            c.width = LOGICAL_W;
+            c.height = LOGICAL_H;
+            return { canvas: c, ctx: c.getContext('2d') };
+        }
+
+        // 클리핑 마스크 & 메이크업 레이어들
+        const skinMaskLayer = createOffscreen();
+        const lipMaskLayer = createOffscreen();
+        const makeupLayers = {
+            base: createOffscreen(),
+            brow: createOffscreen(),
+            shadow: createOffscreen(),
+            glitter: createOffscreen(),
+            liner: createOffscreen(),
+            blush: createOffscreen(),
+            lip: createOffscreen(),
+            sticker: createOffscreen()
+        };
+        const tempComposite = createOffscreen();
+
+        // 배경 반짝이는 크리스마스 보케 조명 좌표
+        const BOKEH_LIGHTS = Array.from({ length: 18 }, (_, i) => ({
+            x: (i * 83 + 27) % LOGICAL_W,
+            y: (i * 59 + 18) % (LOGICAL_H * 0.72),
+            r: 10 + (i % 4) * 9,
+            color: ['#FDE68A', '#FCA5A5', '#86EFAC', '#FFFBEB'][i % 4],
+            phase: i * 0.9
+        }));
+
+        const state = {
+            clientIndex: 0,
+            totalStars: 0,
+            awarded: 0,
+            currentStepIndex: 0,
+            selectedItem: null,
+            brushSize: 34,
+            brushOpacity: 0.5,
+            isEraser: false,
+            isPanMode: false,
+            showBefore: false,
+            showBrowGuide: true,
+            zoom: 1,
+            panX: 0,
+            panY: 0,
+            isDrawing: false,
+            lastX: 0,
+            lastY: 0,
+            hairStyle: 'wave',
+            hairColor: '#4A2B1D',
+            outfit: 'ivory_knit',
+            accessory: 'none',
+            blemishes: [],
+            coverage: 0,
+            usedSteps: new Set(),
+            usedTags: new Set(),
+            undoStack: [],
+            glitterSparkles: [],
+            needsRender: true
+        };
+
+        // ==========================================
+        // 4. 얼굴 / 입술 / 눈 기본 도형 경로 헬퍼
+        // ==========================================
+        function traceFacePath(ctx) {
+            ctx.beginPath();
+            ctx.moveTo(148, 224);
+            ctx.bezierCurveTo(132, 290, 134, 372, 168, 418);
+            ctx.bezierCurveTo(198, 456, 232, 472, 260, 472);
+            ctx.bezierCurveTo(288, 472, 322, 456, 352, 418);
+            ctx.bezierCurveTo(386, 372, 388, 290, 372, 224);
+            ctx.bezierCurveTo(354, 154, 166, 154, 148, 224);
+            ctx.closePath();
+        }
+
+        function traceNeckPath(ctx) {
+            ctx.beginPath();
+            ctx.moveTo(214, 444);
+            ctx.lineTo(214, 526);
+            ctx.quadraticCurveTo(260, 560, 306, 526);
+            ctx.lineTo(306, 444);
+            ctx.closePath();
+        }
+
+        function traceLipPath(ctx) {
+            ctx.beginPath();
+            ctx.moveTo(219, 400);
+            ctx.bezierCurveTo(232, 385, 249, 384, 260, 391);
+            ctx.bezierCurveTo(271, 384, 288, 385, 301, 400);
+            ctx.bezierCurveTo(285, 421, 235, 421, 219, 400);
+            ctx.closePath();
+        }
+
+        function buildMasks() {
+            // 피부 마스크 (얼굴 + 목)
+            const sctx = skinMaskLayer.ctx;
+            sctx.clearRect(0, 0, LOGICAL_W, LOGICAL_H);
+            sctx.fillStyle = '#000';
+            traceNeckPath(sctx);
+            sctx.fill();
+            traceFacePath(sctx);
+            sctx.fill();
+
+            // 입술 마스크
+            const lctx = lipMaskLayer.ctx;
+            lctx.clearRect(0, 0, LOGICAL_W, LOGICAL_H);
+            lctx.fillStyle = '#000';
+            traceLipPath(lctx);
+            lctx.fill();
+        }
+
+        // ==========================================
+        // 5. 눈송이 배경 생성 (모바일 수량 최적화)
+        // ==========================================
+        function createSnowflakes() {
+            const container = document.getElementById('snow-container');
+            container.innerHTML = '';
+            const symbols = ['❄', '❅', '✨', '•'];
+            const count = window.innerWidth < 640 ? 14 : 26;
+            for (let i = 0; i < count; i++) {
+                const flake = document.createElement('div');
+                flake.className = 'snowflake';
+                flake.textContent = symbols[i % symbols.length];
+                flake.style.left = `${Math.random() * 100}%`;
+                flake.style.fontSize = `${8 + Math.random() * 13}px`;
+                flake.style.animationDuration = `${8 + Math.random() * 11}s`;
+                flake.style.animationDelay = `${-Math.random() * 14}s`;
+                container.appendChild(flake);
+            }
+        }
+
+        // ==========================================
+        // 6. 인물·배경·헤어·의상·소품 고화질 캔버스 렌더링
+        // ==========================================
+        function shadeHex(hex, percent) {
+            const num = parseInt(hex.replace('#', ''), 16);
+            let r = (num >> 16) + Math.round(2.55 * percent);
+            let g = ((num >> 8) & 0x00FF) + Math.round(2.55 * percent);
+            let b = (num & 0x0000FF) + Math.round(2.55 * percent);
+            r = Math.max(0, Math.min(255, r));
+            g = Math.max(0, Math.min(255, g));
+            b = Math.max(0, Math.min(255, b));
+            return `rgb(${r}, ${g}, ${b})`;
+        }
+
+        function drawBackground(ctx, timeSec) {
+            const bgGrad = ctx.createLinearGradient(0, 0, 0, LOGICAL_H);
+            bgGrad.addColorStop(0, '#3C161D');
+            bgGrad.addColorStop(0.55, '#59202B');
+            bgGrad.addColorStop(1, '#2B141A');
+            ctx.fillStyle = bgGrad;
+            ctx.fillRect(0, 0, LOGICAL_W, LOGICAL_H);
+
+            // 아치형 살롱 거울 빛
+            const glow = ctx.createRadialGradient(260, 290, 40, 260, 290, 320);
+            glow.addColorStop(0, 'rgba(255, 224, 195, 0.32)');
+            glow.addColorStop(0.6, 'rgba(217, 119, 6, 0.08)');
+            glow.addColorStop(1, 'rgba(0, 0, 0, 0)');
+            ctx.fillStyle = glow;
+            ctx.fillRect(0, 0, LOGICAL_W, LOGICAL_H);
+
+            // 반짝이는 크리스마스 보케 조명
+            BOKEH_LIGHTS.forEach(light => {
+                const twinkle = 0.25 + 0.2 * Math.sin(timeSec * 1.9 + light.phase);
+                ctx.save();
+                ctx.globalAlpha = twinkle;
+                const g = ctx.createRadialGradient(light.x, light.y, 1, light.x, light.y, light.r);
+                g.addColorStop(0, light.color);
+                g.addColorStop(1, 'rgba(255,255,255,0)');
+                ctx.fillStyle = g;
+                ctx.beginPath();
+                ctx.arc(light.x, light.y, light.r, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
+            });
+        }
+
+        function drawHairBack(ctx, style, color) {
+            const dark = shadeHex(color, -26);
+            const mid = color;
+            const light = shadeHex(color, 18);
+
+            const grad = ctx.createLinearGradient(120, 120, 400, 560);
+            grad.addColorStop(0, light);
+            grad.addColorStop(0.45, mid);
+            grad.addColorStop(1, dark);
+
+            ctx.save();
+            ctx.fillStyle = grad;
+
+            if (style === 'wave') {
+                ctx.beginPath();
+                ctx.moveTo(118, 220);
+                ctx.bezierCurveTo(96, 330, 82, 460, 106, 610);
+                ctx.lineTo(414, 610);
+                ctx.bezierCurveTo(438, 460, 424, 330, 402, 220);
+                ctx.bezierCurveTo(382, 92, 138, 92, 118, 220);
+                ctx.fill();
+            } else if (style === 'straight') {
+                ctx.beginPath();
+                ctx.moveTo(122, 214);
+                ctx.lineTo(96, 608);
+                ctx.lineTo(424, 608);
+                ctx.lineTo(398, 214);
+                ctx.bezierCurveTo(382, 94, 138, 94, 122, 214);
+                ctx.fill();
+            } else if (style === 'bob') {
+                ctx.beginPath();
+                ctx.moveTo(124, 210);
+                ctx.bezierCurveTo(94, 300, 96, 406, 152, 456);
+                ctx.lineTo(368, 456);
+                ctx.bezierCurveTo(424, 406, 426, 300, 396, 210);
+                ctx.bezierCurveTo(378, 96, 142, 96, 124, 210);
+                ctx.fill();
+            } else if (style === 'twintail') {
+                // 정수리 볼륨
+                ctx.beginPath();
+                ctx.ellipse(260, 216, 138, 120, 0, 0, Math.PI * 2);
+                ctx.fill();
+                // 왼쪽 트윈테일
+                ctx.beginPath();
+                ctx.moveTo(136, 240);
+                ctx.bezierCurveTo(60, 260, 30, 390, 56, 540);
+                ctx.bezierCurveTo(88, 495, 118, 430, 130, 330);
+                ctx.closePath();
+                ctx.fill();
+                // 오른쪽 트윈테일
+                ctx.beginPath();
+                ctx.moveTo(384, 240);
+                ctx.bezierCurveTo(460, 260, 490, 390, 464, 540);
+                ctx.bezierCurveTo(432, 495, 402, 430, 390, 330);
+                ctx.closePath();
+                ctx.fill();
+                // 리본 머리끈
+                ctx.fillStyle = '#DC2626';
+                ctx.beginPath();
+                ctx.arc(130, 246, 14, 0, Math.PI * 2);
+                ctx.arc(390, 246, 14, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.fillStyle = '#FBBF24';
+                ctx.beginPath();
+                ctx.arc(130, 246, 5, 0, Math.PI * 2);
+                ctx.arc(390, 246, 5, 0, Math.PI * 2);
+                ctx.fill();
+            } else if (style === 'updo') {
+                // 우아한 올림머리 번
+                ctx.beginPath();
+                ctx.arc(260, 108, 62, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.beginPath();
+                ctx.ellipse(260, 212, 134, 112, 0, 0, Math.PI * 2);
+                ctx.fill();
+                // 번 아래 골드 진주 핀
+                ctx.strokeStyle = '#FCD34D';
+                ctx.lineWidth = 4;
+                ctx.beginPath();
+                ctx.arc(260, 132, 54, Math.PI * 0.15, Math.PI * 0.85);
+                ctx.stroke();
+            }
+            ctx.restore();
+        }
+
+        function drawHairFront(ctx, style, color) {
+            const dark = shadeHex(color, -22);
+            const light = shadeHex(color, 26);
+
+            ctx.save();
+            const crownGrad = ctx.createLinearGradient(140, 110, 380, 260);
+            crownGrad.addColorStop(0, light);
+            crownGrad.addColorStop(0.55, color);
+            crownGrad.addColorStop(1, dark);
+            ctx.fillStyle = crownGrad;
+
+            // 좌/우 얼굴 프레임 사이드 헤어
+            ctx.beginPath();
+            ctx.moveTo(126, 224);
+            ctx.bezierCurveTo(126, 128, 200, 96, 260, 96);
+            ctx.bezierCurveTo(320, 96, 394, 128, 394, 224);
+            // 우측 옆머리
+            ctx.bezierCurveTo(384, 300, 372, 344, 368, 384);
+            ctx.bezierCurveTo(378, 340, 382, 290, 374, 240);
+            // 부드러운 시스루 앞머리
+            ctx.bezierCurveTo(354, 198, 326, 218, 314, 232);
+            ctx.bezierCurveTo(300, 198, 280, 214, 268, 232);
+            ctx.bezierCurveTo(256, 206, 240, 214, 228, 232);
+            ctx.bezierCurveTo(212, 204, 188, 216, 174, 232);
+            ctx.bezierCurveTo(160, 210, 148, 218, 146, 240);
+            // 좌측 옆머리
+            ctx.bezierCurveTo(138, 290, 142, 340, 152, 384);
+            ctx.bezierCurveTo(148, 344, 136, 300, 126, 224);
+            ctx.closePath();
+            ctx.fill();
+
+            // 윤기 나는 천사링 헤어 하이라이트
+            ctx.strokeStyle = 'rgba(255, 245, 235, 0.28)';
+            ctx.lineWidth = 7;
+            ctx.lineCap = 'round';
+            ctx.beginPath();
+            ctx.arc(260, 188, 86, Math.PI * 1.18, Math.PI * 1.48);
+            ctx.stroke();
+            ctx.beginPath();
+            ctx.arc(260, 188, 86, Math.PI * 1.56, Math.PI * 1.82);
+            ctx.stroke();
+
+            ctx.restore();
+        }
+
+        function drawOutfit(ctx, outfitId) {
+            ctx.save();
+            // 기본 어깨 실루엣
+            const shoulderPath = () => {
+                ctx.beginPath();
+                ctx.moveTo(214, 496);
+                ctx.bezierCurveTo(160, 514, 88, 536, 62, 640);
+                ctx.lineTo(458, 640);
+                ctx.bezierCurveTo(432, 536, 360, 514, 306, 496);
+                ctx.quadraticCurveTo(260, 558, 214, 496);
+                ctx.closePath();
+            };
+
+            if (outfitId === 'santa_cape') {
+                const g = ctx.createLinearGradient(100, 500, 420, 640);
+                g.addColorStop(0, '#DC2626');
+                g.addColorStop(1, '#7F1D1D');
+                shoulderPath();
+                ctx.fillStyle = g;
+                ctx.fill();
+                // 폭신한 화이트 퍼 카라
+                ctx.fillStyle = '#FFFDF9';
+                for (let x = 190; x <= 330; x += 20) {
+                    const y = 514 + Math.pow((x - 260) / 70, 2) * -12;
+                    ctx.beginPath();
+                    ctx.arc(x, y + Math.sin(x) * 2, 18, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+                // 골드 리본 브로치
+                ctx.strokeStyle = '#FCD34D';
+                ctx.lineWidth = 4;
+                ctx.beginPath();
+                ctx.arc(260, 558, 12, 0, Math.PI * 2);
+                ctx.stroke();
+                ctx.fillStyle = '#FBBF24';
+                ctx.beginPath();
+                ctx.arc(260, 558, 5, 0, Math.PI * 2);
+                ctx.fill();
+            } else if (outfitId === 'emerald_gown') {
+                const g = ctx.createLinearGradient(80, 520, 440, 640);
+                g.addColorStop(0, '#047857');
+                g.addColorStop(0.5, '#065F46');
+                g.addColorStop(1, '#022C22');
+                ctx.beginPath();
+                ctx.moveTo(116, 560);
+                ctx.quadraticCurveTo(260, 608, 404, 560);
+                ctx.lineTo(446, 640);
+                ctx.lineTo(74, 640);
+                ctx.closePath();
+                ctx.fillStyle = g;
+                ctx.fill();
+                // 골드 트리밍 & 진주 목걸이
+                ctx.strokeStyle = '#FCD34D';
+                ctx.lineWidth = 4;
+                ctx.beginPath();
+                ctx.moveTo(116, 560);
+                ctx.quadraticCurveTo(260, 608, 404, 560);
+                ctx.stroke();
+                drawPearlNecklace(ctx);
+            } else if (outfitId === 'ruby_velvet') {
+                const g = ctx.createLinearGradient(80, 520, 440, 640);
+                g.addColorStop(0, '#9F1239');
+                g.addColorStop(0.5, '#881337');
+                g.addColorStop(1, '#4C0519');
+                ctx.beginPath();
+                ctx.moveTo(122, 558);
+                ctx.quadraticCurveTo(260, 616, 398, 558);
+                ctx.lineTo(450, 640);
+                ctx.lineTo(70, 640);
+                ctx.closePath();
+                ctx.fillStyle = g;
+                ctx.fill();
+                // 어깨 크리스탈 스트랩
+                ctx.strokeStyle = '#FDE68A';
+                ctx.lineWidth = 5;
+                ctx.beginPath();
+                ctx.moveTo(170, 524); ctx.lineTo(176, 580);
+                ctx.moveTo(350, 524); ctx.lineTo(344, 580);
+                ctx.stroke();
+                drawPearlNecklace(ctx, true);
+            } else if (outfitId === 'green_cardigan') {
+                shoulderPath();
+                ctx.fillStyle = '#15803D';
+                ctx.fill();
+                // 흰 셔츠 칼라
+                ctx.fillStyle = '#FFFDF9';
+                ctx.beginPath();
+                ctx.moveTo(212, 502); ctx.lineTo(260, 558); ctx.lineTo(234, 574); ctx.lineTo(192, 520); ctx.closePath();
+                ctx.moveTo(308, 502); ctx.lineTo(260, 558); ctx.lineTo(286, 574); ctx.lineTo(328, 520); ctx.closePath();
+                ctx.fill();
+                // 금단추
+                ctx.fillStyle = '#FBBF24';
+                [574, 604, 632].forEach(y => {
+                    ctx.beginPath();
+                    ctx.arc(260, y, 5, 0, Math.PI * 2);
+                    ctx.fill();
+                });
+            } else {
+                // 포근한 아이보리 눈꽃 니트 (기본)
+                shoulderPath();
+                const g = ctx.createLinearGradient(120, 510, 400, 640);
+                g.addColorStop(0, '#FFF8EE');
+                g.addColorStop(1, '#EBDAC6');
+                ctx.fillStyle = g;
+                ctx.fill();
+                // 목선 꽈배기 립
+                ctx.strokeStyle = '#DC2626';
+                ctx.lineWidth = 5;
+                ctx.setLineDash([8, 6]);
+                ctx.beginPath();
+                ctx.moveTo(190, 536);
+                ctx.quadraticCurveTo(260, 576, 330, 536);
+                ctx.stroke();
+                ctx.setLineDash([]);
+                // 니트 눈꽃 패턴
+                ctx.fillStyle = 'rgba(185, 28, 28, 0.55)';
+                ctx.font = 'bold 20px sans-serif';
+                ctx.textAlign = 'center';
+                ctx.fillText('❄', 175, 604);
+                ctx.fillText('❄', 260, 616);
+                ctx.fillText('❄', 345, 604);
+            }
+            ctx.restore();
+        }
+
+        function drawPearlNecklace(ctx, diamond = false) {
+            ctx.save();
+            ctx.fillStyle = '#FFFDF9';
+            for (let i = -6; i <= 6; i++) {
+                const x = 260 + i * 10;
+                const y = 528 + (1 - Math.pow(i / 6, 2)) * 22;
+                ctx.beginPath();
+                ctx.arc(x, y, 3.6, 0, Math.PI * 2);
+                ctx.fill();
+            }
+            if (diamond) {
+                ctx.fillStyle = '#FDE68A';
+                ctx.beginPath();
+                ctx.moveTo(260, 550);
+                ctx.lineTo(268, 561);
+                ctx.lineTo(260, 572);
+                ctx.lineTo(252, 561);
+                ctx.closePath();
+                ctx.fill();
+            }
+            ctx.restore();
+        }
+
+        function drawAccessory(ctx, accId) {
+            if (!accId || accId === 'none') return;
+            ctx.save();
+            if (accId === 'santa_hat') {
+                // 비스듬히 쓴 귀여운 산타 모자
+                ctx.translate(260, 128);
+                ctx.rotate(-0.16);
+                const hatGrad = ctx.createLinearGradient(-80, -100, 100, 0);
+                hatGrad.addColorStop(0, '#EF4444');
+                hatGrad.addColorStop(1, '#991B1B');
+                ctx.fillStyle = hatGrad;
+                ctx.beginPath();
+                ctx.moveTo(-98, 12);
+                ctx.bezierCurveTo(-50, -102, 55, -106, 118, -14);
+                ctx.lineTo(132, 30);
+                ctx.quadraticCurveTo(80, -4, 62, 6);
+                ctx.lineTo(-98, 12);
+                ctx.closePath();
+                ctx.fill();
+                // 하얀 폼폼
+                ctx.fillStyle = '#FFFDF9';
+                ctx.beginPath();
+                ctx.arc(136, 32, 22, 0, Math.PI * 2);
+                ctx.fill();
+                // 모자 털 테두리
+                for (let x = -92; x <= 88; x += 22) {
+                    ctx.beginPath();
+                    ctx.arc(x, 12 + Math.sin(x * 0.1) * 2, 18, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+            } else if (accId === 'antlers') {
+                // 루돌프 머리띠 & 뿔
+                ctx.strokeStyle = '#78350F';
+                ctx.lineWidth = 10;
+                ctx.lineCap = 'round';
+                ctx.beginPath();
+                ctx.arc(260, 210, 116, Math.PI * 1.15, Math.PI * 1.85);
+                ctx.stroke();
+
+                ctx.strokeStyle = '#92400E';
+                ctx.lineWidth = 9;
+                // 왼쪽 뿔
+                ctx.beginPath();
+                ctx.moveTo(192, 114); ctx.lineTo(164, 48);
+                ctx.moveTo(178, 82); ctx.lineTo(148, 70);
+                ctx.moveTo(170, 62); ctx.lineTo(192, 46);
+                ctx.stroke();
+                // 오른쪽 뿔
+                ctx.beginPath();
+                ctx.moveTo(328, 114); ctx.lineTo(356, 48);
+                ctx.moveTo(342, 82); ctx.lineTo(372, 70);
+                ctx.moveTo(350, 62); ctx.lineTo(328, 46);
+                ctx.stroke();
+                // 빨간 작은 방울 포인트
+                ctx.fillStyle = '#DC2626';
+                ctx.beginPath();
+                ctx.arc(260, 94, 9, 0, Math.PI * 2);
+                ctx.fill();
+            } else if (accId === 'tiara') {
+                const g = ctx.createLinearGradient(190, 80, 330, 130);
+                g.addColorStop(0, '#FDE68A');
+                g.addColorStop(0.5, '#FFFBEB');
+                g.addColorStop(1, '#D97706');
+                ctx.fillStyle = g;
+                ctx.strokeStyle = '#B45309';
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.moveTo(190, 128);
+                ctx.lineTo(206, 98);
+                ctx.lineTo(226, 114);
+                ctx.lineTo(244, 86);
+                ctx.lineTo(260, 68);
+                ctx.lineTo(276, 86);
+                ctx.lineTo(294, 114);
+                ctx.lineTo(314, 98);
+                ctx.lineTo(330, 128);
+                ctx.quadraticCurveTo(260, 116, 190, 128);
+                ctx.closePath();
+                ctx.fill();
+                ctx.stroke();
+                // 중앙 크리스탈
+                ctx.fillStyle = '#7DD3FC';
+                ctx.beginPath();
+                ctx.arc(260, 96, 6.5, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.fillStyle = '#F43F5E';
+                ctx.beginPath();
+                ctx.arc(226, 116, 4.5, 0, Math.PI * 2);
+                ctx.arc(294, 116, 4.5, 0, Math.PI * 2);
+                ctx.fill();
+            } else if (accId === 'holly_bow') {
+                ctx.translate(342, 138);
+                ctx.rotate(0.32);
+                // 호랑가시나무 잎
+                ctx.fillStyle = '#15803D';
+                ctx.beginPath();
+                ctx.ellipse(-24, 10, 22, 10, -0.4, 0, Math.PI * 2);
+                ctx.ellipse(24, 10, 22, 10, 0.4, 0, Math.PI * 2);
+                ctx.fill();
+                // 벨벳 레드 리본
+                ctx.fillStyle = '#DC2626';
+                ctx.beginPath();
+                ctx.moveTo(0, 0);
+                ctx.quadraticCurveTo(-36, -24, -40, 4);
+                ctx.quadraticCurveTo(-30, 22, 0, 4);
+                ctx.quadraticCurveTo(30, 22, 40, 4);
+                ctx.quadraticCurveTo(36, -24, 0, 0);
+                ctx.fill();
+                ctx.fillStyle = '#FBBF24';
+                ctx.beginPath();
+                ctx.arc(0, 2, 7.5, 0, Math.PI * 2);
+                ctx.fill();
+            }
+            ctx.restore();
+        }
+
+        function drawBaseBodyAndFace(ctx, client) {
+            ctx.save();
+            // 목 & 쇄골
+            ctx.fillStyle = client.skin;
+            ctx.beginPath();
+            ctx.moveTo(214, 444);
+            ctx.lineTo(214, 526);
+            ctx.bezierCurveTo(156, 540, 82, 560, 62, 640);
+            ctx.lineTo(458, 640);
+            ctx.bezierCurveTo(438, 560, 364, 540, 306, 526);
+            ctx.lineTo(306, 444);
+            ctx.closePath();
+            ctx.fill();
+
+            // 턱 아래 자연스러운 그림자
+            const neckShadow = ctx.createRadialGradient(260, 464, 10, 260, 470, 56);
+            neckShadow.addColorStop(0, 'rgba(130, 65, 50, 0.34)');
+            neckShadow.addColorStop(1, 'rgba(130, 65, 50, 0)');
+            ctx.fillStyle = neckShadow;
+            ctx.fillRect(190, 440, 140, 80);
+
+            // 귀
+            ctx.fillStyle = client.skinShadow;
+            ctx.beginPath();
+            ctx.ellipse(134, 316, 15, 28, -0.1, 0, Math.PI * 2);
+            ctx.ellipse(386, 316, 15, 28, 0.1, 0, Math.PI * 2);
+            ctx.fill();
+            // 진주 귀걸이 포인트
+            ctx.fillStyle = '#FFFDF9';
+            ctx.beginPath();
+            ctx.arc(132, 344, 5, 0, Math.PI * 2);
+            ctx.arc(388, 344, 5, 0, Math.PI * 2);
+            ctx.fill();
+
+            // 얼굴 본체
+            traceFacePath(ctx);
+            const faceGrad = ctx.createRadialGradient(260, 312, 24, 260, 316, 165);
+            faceGrad.addColorStop(0, client.skinHighlight);
+            faceGrad.addColorStop(0.55, client.skin);
+            faceGrad.addColorStop(1, client.skinShadow);
+            ctx.fillStyle = faceGrad;
+            ctx.fill();
+
+            // 은은한 턱선 아웃라인
+            ctx.strokeStyle = 'rgba(120, 65, 50, 0.18)';
+            ctx.lineWidth = 1.6;
+            ctx.stroke();
+
+            ctx.restore();
+        }
+
+        function drawBlemishes(ctx) {
+            state.blemishes.forEach(b => {
+                const a = state.showBefore ? 1 : b.alpha;
+                if (a <= 0.02) return;
+                ctx.save();
+                ctx.globalAlpha = a;
+                const g = ctx.createRadialGradient(b.x, b.y, 1, b.x, b.y, b.r);
+                if (b.type === 'darkcircle') {
+                    g.addColorStop(0, 'rgba(110, 84, 118, 0.42)');
+                    g.addColorStop(1, 'rgba(110, 84, 118, 0)');
+                } else if (b.type === 'redness') {
+                    g.addColorStop(0, 'rgba(220, 80, 90, 0.45)');
+                    g.addColorStop(1, 'rgba(220, 80, 90, 0)');
+                } else {
+                    g.addColorStop(0, 'rgba(145, 76, 56, 0.62)');
+                    g.addColorStop(1, 'rgba(145, 76, 56, 0)');
+                }
+                ctx.fillStyle = g;
+                ctx.beginPath();
+                if (b.type === 'darkcircle') {
+                    ctx.ellipse(b.x, b.y, b.r * 1.45, b.r * 0.6, 0, 0, Math.PI * 2);
+                } else {
+                    ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2);
+                }
+                ctx.fill();
+                ctx.restore();
+            });
+        }
+
+        function drawSingleEye(ctx, cx, cy, isRight, client) {
+            ctx.save();
+            const dir = isRight ? 1 : -1;
+
+            // 쌍꺼풀 라인
+            ctx.strokeStyle = 'rgba(110, 62, 48, 0.36)';
+            ctx.lineWidth = 1.6;
+            ctx.beginPath();
+            ctx.moveTo(cx - 28 * dir, cy - 12);
+            ctx.quadraticCurveTo(cx, cy - 26, cx + 30 * dir, cy - 10);
+            ctx.stroke();
+
+            // 흰자위 (Sclera)
+            ctx.save();
+            ctx.beginPath();
+            ctx.moveTo(cx - 28, cy + 2);
+            ctx.bezierCurveTo(cx - 16, cy - 20, cx + 16, cy - 20, cx + 28, cy + 2);
+            ctx.bezierCurveTo(cx + 16, cy + 16, cx - 16, cy + 16, cx - 28, cy + 2);
+            ctx.closePath();
+            ctx.fillStyle = '#FFFDFD';
+            ctx.fill();
+            ctx.clip();
+
+            // 홍채 (깊이감 있는 그라데이션)
+            const irisGrad = ctx.createRadialGradient(cx, cy + 4, 2, cx, cy, 15.5);
+            irisGrad.addColorStop(0, client.eyeLight);
+            irisGrad.addColorStop(0.7, client.eyeColor);
+            irisGrad.addColorStop(1, '#1F1517');
+            ctx.fillStyle = irisGrad;
+            ctx.beginPath();
+            ctx.arc(cx, cy + 1, 15, 0, Math.PI * 2);
+            ctx.fill();
+
+            // 동공
+            ctx.fillStyle = '#140E10';
+            ctx.beginPath();
+            ctx.arc(cx, cy + 1, 6.8, 0, Math.PI * 2);
+            ctx.fill();
+
+            // 상단 속눈썹 음영
+            const lidShade = ctx.createLinearGradient(cx, cy - 18, cx, cy + 2);
+            lidShade.addColorStop(0, 'rgba(30, 15, 20, 0.35)');
+            lidShade.addColorStop(1, 'rgba(30, 15, 20, 0)');
+            ctx.fillStyle = lidShade;
+            ctx.fillRect(cx - 30, cy - 20, 60, 22);
+
+            // 반짝이는 눈빛 하이라이트
+            ctx.fillStyle = '#FFFFFF';
+            ctx.beginPath();
+            ctx.arc(cx - 5.5, cy - 5, 4.2, 0, Math.PI * 2);
+            ctx.arc(cx + 6.5, cy + 5.5, 2.2, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.restore();
+
+            // 자연스러운 기본 속눈썹선
+            ctx.strokeStyle = '#2B1B1D';
+            ctx.lineWidth = 3.2;
+            ctx.lineCap = 'round';
+            ctx.beginPath();
+            ctx.moveTo(cx - 28, cy + 2);
+            ctx.bezierCurveTo(cx - 16, cy - 19, cx + 16, cy - 19, cx + 28, cy + 2);
+            ctx.stroke();
+
+            // 언더라인 연한 음영
+            ctx.strokeStyle = 'rgba(130, 75, 70, 0.25)';
+            ctx.lineWidth = 1.4;
+            ctx.beginPath();
+            ctx.moveTo(cx - 16, cy + 13);
+            ctx.quadraticCurveTo(cx, cy + 16, cx + 16, cy + 13);
+            ctx.stroke();
+
+            ctx.restore();
+        }
+
+        function drawNaturalBrows(ctx, color) {
+            ctx.save();
+            ctx.strokeStyle = shadeHex(color, 10);
+            ctx.globalAlpha = 0.24;
+            ctx.lineWidth = 6.5;
+            ctx.lineCap = 'round';
+            // 왼쪽 눈썹
+            ctx.beginPath();
+            ctx.moveTo(166, 248);
+            ctx.quadraticCurveTo(198, 236, 228, 245);
+            ctx.stroke();
+            // 오른쪽 눈썹
+            ctx.beginPath();
+            ctx.moveTo(292, 245);
+            ctx.quadraticCurveTo(322, 236, 354, 248);
+            ctx.stroke();
+            ctx.restore();
+        }
+
+        function drawBrowGuide(ctx) {
+            ctx.save();
+            ctx.strokeStyle = 'rgba(220, 38, 38, 0.65)';
+            ctx.lineWidth = 1.6;
+            ctx.setLineDash([5, 4]);
+            // 왼쪽 가이드
+            ctx.beginPath();
+            ctx.moveTo(162, 249);
+            ctx.quadraticCurveTo(196, 234, 230, 245);
+            ctx.stroke();
+            // 오른쪽 가이드
+            ctx.beginPath();
+            ctx.moveTo(290, 245);
+            ctx.quadraticCurveTo(324, 234, 358, 249);
+            ctx.stroke();
+            ctx.restore();
+        }
+
+        function drawNose(ctx) {
+            ctx.save();
+            // 콧대 부드러운 하이라이트
+            const tipGlow = ctx.createRadialGradient(260, 344, 1, 260, 344, 10);
+            tipGlow.addColorStop(0, 'rgba(255, 250, 245, 0.45)');
+            tipGlow.addColorStop(1, 'rgba(255, 250, 245, 0)');
+            ctx.fillStyle = tipGlow;
+            ctx.beginPath();
+            ctx.arc(260, 344, 10, 0, Math.PI * 2);
+            ctx.fill();
+
+            // 코끝 아래 작은 음영
+            ctx.strokeStyle = 'rgba(135, 76, 60, 0.36)';
+            ctx.lineWidth = 1.8;
+            ctx.lineCap = 'round';
+            ctx.beginPath();
+            ctx.moveTo(250, 350);
+            ctx.quadraticCurveTo(260, 356, 270, 350);
+            ctx.stroke();
+            ctx.restore();
+        }
+
+        function drawLipsBaseAndOverlay(ctx, client, showMakeup) {
+            ctx.save();
+            // 민낯 입술 베이스
+            traceLipPath(ctx);
+            const lipGrad = ctx.createLinearGradient(260, 384, 260, 420);
+            lipGrad.addColorStop(0, shadeHex(client.lipBase, -8));
+            lipGrad.addColorStop(0.5, client.lipBase);
+            lipGrad.addColorStop(1, shadeHex(client.lipBase, 14));
+            ctx.fillStyle = lipGrad;
+            ctx.fill();
+
+            // 유저가 바른 립 레이어를 입술 안쪽에만 클리핑 합성
+            if (showMakeup) {
+                ctx.save();
+                traceLipPath(ctx);
+                ctx.clip();
+                ctx.drawImage(makeupLayers.lip.canvas, 0, 0);
+                ctx.restore();
+            }
+
+            // 입술 중앙 라인
+            ctx.strokeStyle = 'rgba(105, 34, 42, 0.48)';
+            ctx.lineWidth = 1.7;
+            ctx.lineCap = 'round';
+            ctx.beginPath();
+            ctx.moveTo(222, 400);
+            ctx.quadraticCurveTo(260, 404, 298, 400);
+            ctx.stroke();
+
+            // 촉촉한 입술 기본 광택
+            ctx.fillStyle = showMakeup ? 'rgba(255, 255, 255, 0.38)' : 'rgba(255, 255, 255, 0.22)';
+            ctx.beginPath();
+            ctx.ellipse(249, 410, 10, 3.2, -0.06, 0, Math.PI * 2);
+            ctx.ellipse(273, 409, 6, 2.5, 0.08, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.restore();
+        }
+
+        function drawMaskedLayer(targetCtx, layerCanvas, maskCanvas) {
+            const tctx = tempComposite.ctx;
+            tctx.clearRect(0, 0, LOGICAL_W, LOGICAL_H);
+            tctx.drawImage(layerCanvas, 0, 0);
+            tctx.globalCompositeOperation = 'destination-in';
+            tctx.drawImage(maskCanvas, 0, 0);
+            tctx.globalCompositeOperation = 'source-over';
+            targetCtx.drawImage(tempComposite.canvas, 0, 0);
+        }
+
+        let renderQueued = false;
+        function requestRender() {
+            if (renderQueued) return;
+            renderQueued = true;
+            requestAnimationFrame(() => { renderQueued = false; renderFullCanvas(); });
+        }
+
+        // 메인 전체 합성 렌더 함수
+        function renderFullCanvas(timeSec = performance.now() / 1000) {
+            const client = CLIENTS[state.clientIndex];
+            const showMakeup = !state.showBefore;
+
+            mainCtx.setTransform(RS, 0, 0, RS, 0, 0);
+            mainCtx.clearRect(0, 0, LOGICAL_W, LOGICAL_H);
+            mainCtx.save();
+
+            // 줌 & 패닝 변환 적용
+            mainCtx.translate(LOGICAL_W / 2 + state.panX, LOGICAL_H / 2 + state.panY);
+            mainCtx.scale(state.zoom, state.zoom);
+            mainCtx.translate(-LOGICAL_W / 2, -LOGICAL_H / 2);
+
+            // 1. 배경
+            drawBackground(mainCtx, timeSec);
+
+            // 2. 뒷머리
+            const hairStyle = showMakeup ? state.hairStyle : client.defaultHairStyle;
+            const hairColor = showMakeup ? state.hairColor : client.defaultHairColor;
+            drawHairBack(mainCtx, hairStyle, hairColor);
+
+            // 3. 기본 몸/목/얼굴
+            drawBaseBodyAndFace(mainCtx, client);
+
+            // 4. 의상
+            const outfitId = showMakeup ? state.outfit : client.defaultOutfit;
+            drawOutfit(mainCtx, outfitId);
+
+            // 5. 민낯 잡티
+            drawBlemishes(mainCtx);
+
+            // 6. 베이스 / 블러셔 (피부 마스크 클리핑)
+            if (showMakeup) {
+                drawMaskedLayer(mainCtx, makeupLayers.base.canvas, skinMaskLayer.canvas);
+                drawMaskedLayer(mainCtx, makeupLayers.blush.canvas, skinMaskLayer.canvas);
+            }
+
+            // 7. 섀도우 (눈동자 그리기 전에 배치해 흰자위가 탁해지지 않도록 보호)
+            if (showMakeup) {
+                mainCtx.drawImage(makeupLayers.shadow.canvas, 0, 0);
+            }
+
+            // 8. 눈
+            drawSingleEye(mainCtx, 198, 286, false, client);
+            drawSingleEye(mainCtx, 322, 286, true, client);
+
+            // 9. 눈썹 (연한 기본 눈썹 + 사용자 눈썹 + 가이드라인)
+            drawNaturalBrows(mainCtx, hairColor);
+            if (showMakeup) {
+                mainCtx.drawImage(makeupLayers.brow.canvas, 0, 0);
+            }
+            const curStep = STEPS[state.currentStepIndex];
+            if (showMakeup && curStep && curStep.id === 'brow' && state.showBrowGuide) {
+                drawBrowGuide(mainCtx);
+            }
+
+            // 10. 코 & 입술 (립 메이크업은 입술 안쪽 클리핑)
+            drawNose(mainCtx);
+            drawLipsBaseAndOverlay(mainCtx, client, showMakeup);
+
+            // 11. 아이라인 & 마스카라 / 글리터 / 스티커
+            if (showMakeup) {
+                mainCtx.drawImage(makeupLayers.liner.canvas, 0, 0);
+                mainCtx.drawImage(makeupLayers.glitter.canvas, 0, 0);
+                // 살아있는 미세 반짝임 효과
+                state.glitterSparkles.forEach(sp => {
+                    const pulse = 0.55 + 0.45 * Math.sin(timeSec * 4.5 + sp.phase);
+                    mainCtx.save();
+                    mainCtx.globalAlpha = pulse;
+                    mainCtx.fillStyle = sp.color;
+                    mainCtx.beginPath();
+                    const r = sp.size * (0.7 + 0.4 * pulse);
+                    mainCtx.moveTo(sp.x, sp.y - r);
+                    mainCtx.lineTo(sp.x + r * 0.28, sp.y - r * 0.28);
+                    mainCtx.lineTo(sp.x + r, sp.y);
+                    mainCtx.lineTo(sp.x + r * 0.28, sp.y + r * 0.28);
+                    mainCtx.lineTo(sp.x, sp.y + r);
+                    mainCtx.lineTo(sp.x - r * 0.28, sp.y + r * 0.28);
+                    mainCtx.lineTo(sp.x - r, sp.y);
+                    mainCtx.lineTo(sp.x - r * 0.28, sp.y - r * 0.28);
+                    mainCtx.closePath();
+                    mainCtx.fill();
+                    mainCtx.restore();
+                });
+                mainCtx.drawImage(makeupLayers.sticker.canvas, 0, 0);
+            }
+
+            // 12. 앞머리 / 옆머리
+            drawHairFront(mainCtx, hairStyle, hairColor);
+
+            // 13. 머리 장식 & 소품
+            if (showMakeup) {
+                drawAccessory(mainCtx, state.accessory);
+            }
+
+            mainCtx.restore();
+        }
+
+        // ==========================================
+        // 7. 메이크업 브러시 적용 & 실행 취소 / 커버리지 계산
+        // ==========================================
+        function getTargetLayerForStep(stepId) {
+            if (stepId === 'liner' || stepId === 'mascara') return makeupLayers.liner;
+            if (stepId === 'highlight' || stepId === 'contour') return makeupLayers.blush;
+            return makeupLayers[stepId] || null;
+        }
+
+        function saveUndoSnapshot() {
+            const step = STEPS[state.currentStepIndex];
+            const layer = getTargetLayerForStep(step.id);
+            if (!layer) return;
+            try {
+                const imgData = layer.ctx.getImageData(0, 0, LOGICAL_W, LOGICAL_H);
+                state.undoStack.push({
+                    stepId: step.id,
+                    imgData,
+                    blemishAlphas: state.blemishes.map(b => b.alpha),
+                    sparkles: state.glitterSparkles.slice(),
+                    steps: new Set(state.usedSteps),
+                    tags: new Set(state.usedTags)
+                });
+                if (state.undoStack.length > 20) state.undoStack.shift();
+            } catch (e) {}
+        }
+
+        function restoreSnapshot(last) {
+            const layer = getTargetLayerForStep(last.stepId);
+            if (layer) layer.ctx.putImageData(last.imgData, 0, 0);
+            state.blemishes.forEach((b, i) => { b.alpha = last.blemishAlphas[i]; });
+            state.glitterSparkles = last.sparkles;
+            ['hair', 'outfit'].forEach(id => { if (state.usedSteps.has(id)) last.steps.add(id); });
+            state.usedSteps = last.steps;
+            state.usedTags = last.tags;
+            updateBlemishCoverage();
+            markDirty(last.stepId);
+        }
+
+        function updateBlemishCoverage() {
+            if (state.blemishes.length === 0) return;
+            const totalRemaining = state.blemishes.reduce((sum, b) => sum + b.alpha, 0);
+            const pct = Math.round((1 - totalRemaining / state.blemishes.length) * 100);
+            state.coverage = Math.max(0, Math.min(100, pct));
+            document.getElementById('coverage-bar').style.width = `${state.coverage}%`;
+            document.getElementById('coverage-text').textContent = `${state.coverage}%`;
+        }
+
+        function hexToRgba(hex, alpha) {
+            const num = parseInt(hex.replace('#', ''), 16);
+            return `rgba(${(num >> 16) & 255}, ${(num >> 8) & 255}, ${num & 255}, ${alpha})`;
+        }
+
+        function applyCosmeticStroke(x, y, isStart) {
+            const step = STEPS[state.currentStepIndex];
+            const layer = getTargetLayerForStep(step.id);
+            if (!layer) return;
+            markDirty(step.id);
+            const ctx = layer.ctx;
+            const r = state.brushSize * 0.7;
+
+            // 면봉(지우개) 모드
+            if (state.isEraser) {
+                ctx.save();
+                ctx.globalCompositeOperation = 'destination-out';
+                const eg = ctx.createRadialGradient(x, y, 1, x, y, r);
+                eg.addColorStop(0, `rgba(0,0,0,${Math.min(0.85, state.brushOpacity + 0.15)})`);
+                eg.addColorStop(1, 'rgba(0,0,0,0)');
+                ctx.fillStyle = eg;
+                ctx.beginPath();
+                ctx.arc(x, y, r, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
+                if (step.id === 'glitter') state.glitterSparkles = state.glitterSparkles.filter(sp => Math.hypot(sp.x - x, sp.y - y) > r * 0.8);
+                if (step.id === 'base') {
+                    state.blemishes.forEach(b => {
+                        if (Math.hypot(x - b.x, y - b.y) < r * 0.8 + b.r * 0.5) b.alpha = Math.min(1, b.alpha + 0.12);
+                    });
+                    updateBlemishCoverage();
+                }
+                SoundFX.play('brush');
+                return;
+            }
+
+            const item = state.selectedItem;
+            if (!item) return;
+
+            state.usedSteps.add(step.id);
+            if (item.tag) state.usedTags.add(item.tag);
+
+            if (item.type === 'base') {
+                const g = ctx.createRadialGradient(x, y, 2, x, y, r * 1.15);
+                g.addColorStop(0, hexToRgba(item.color, state.brushOpacity * 0.38));
+                g.addColorStop(1, hexToRgba(item.color, 0));
+                ctx.fillStyle = g;
+                ctx.beginPath();
+                ctx.arc(x, y, r * 1.15, 0, Math.PI * 2);
+                ctx.fill();
+
+                // 주변 잡티를 부드럽게 가리기
+                state.blemishes.forEach(b => {
+                    const dist = Math.hypot(x - b.x, y - b.y);
+                    if (dist < r * 1.25 + b.r) {
+                        b.alpha = Math.max(0, b.alpha - 0.16 * (0.4 + state.brushOpacity));
+                    }
+                });
+                updateBlemishCoverage();
+                SoundFX.play('brush');
+            } else if (item.type === 'brow' || item.type === 'liner') {
+                ctx.save();
+                ctx.strokeStyle = hexToRgba(item.color, state.brushOpacity);
+                ctx.lineWidth = Math.max(2, state.brushSize * (item.type === 'liner' ? 0.55 : 0.72));
+                ctx.lineCap = 'round';
+                ctx.lineJoin = 'round';
+                ctx.beginPath();
+                if (isStart) {
+                    ctx.moveTo(x, y);
+                    ctx.lineTo(x + 0.1, y + 0.1);
+                } else {
+                    ctx.moveTo(state.lastX, state.lastY);
+                    ctx.lineTo(x, y);
+                }
+                ctx.stroke();
+                ctx.restore();
+                SoundFX.play('brush');
+            } else if (item.type === 'mascara') {
+                ctx.save();
+                ctx.strokeStyle = hexToRgba(item.color, Math.min(0.95, state.brushOpacity + 0.1));
+                ctx.lineWidth = Math.max(1.8, state.brushSize * 0.25);
+                ctx.lineCap = 'round';
+                for (let i = 0; i < 3; i++) {
+                    const ox = (Math.random() - 0.5) * 10;
+                    const angle = (x < 260 ? -0.45 : 0.45) + (Math.random() - 0.5) * 0.5;
+                    const len = 9 + Math.random() * 8;
+                    ctx.beginPath();
+                    ctx.moveTo(x + ox, y);
+                    ctx.quadraticCurveTo(x + ox + Math.sin(angle) * len * 0.5, y - len * 0.65, x + ox + Math.sin(angle) * len, y - len);
+                    ctx.stroke();
+                }
+                ctx.restore();
+                SoundFX.play('brush');
+            } else if (item.type === 'shadow' || item.type === 'blush' || item.type === 'highlight' || item.type === 'contour') {
+                const factor = item.type === 'shadow' ? 0.24 : item.type === 'blush' ? 0.2 : item.type === 'highlight' ? 0.28 : 0.16;
+                const g = ctx.createRadialGradient(x, y, 1, x, y, r * 1.1);
+                g.addColorStop(0, hexToRgba(item.color, state.brushOpacity * factor));
+                g.addColorStop(1, hexToRgba(item.color, 0));
+                ctx.fillStyle = g;
+                ctx.beginPath();
+                ctx.arc(x, y, r * 1.1, 0, Math.PI * 2);
+                ctx.fill();
+                SoundFX.play('brush');
+            } else if (item.type === 'glitter') {
+                const count = Math.max(2, Math.round(state.brushSize / 8));
+                for (let i = 0; i < count; i++) {
+                    const gx = x + (Math.random() - 0.5) * state.brushSize * 1.1;
+                    const gy = y + (Math.random() - 0.5) * state.brushSize * 1.1;
+                    const gs = 2 + Math.random() * 4.5;
+                    ctx.save();
+                    ctx.globalAlpha = 0.5 + 0.5 * state.brushOpacity;
+                    ctx.fillStyle = i % 2 === 0 ? item.color : (item.accent || '#FFFFFF');
+                    ctx.beginPath();
+                    ctx.arc(gx, gy, gs * 0.55, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.restore();
+                    if (state.glitterSparkles.length < 48 && Math.random() < 0.35) {
+                        state.glitterSparkles.push({
+                            x: gx, y: gy, size: 4 + Math.random() * 5,
+                            color: i % 2 === 0 ? item.color : '#FFFFFF',
+                            phase: Math.random() * Math.PI * 2
+                        });
+                    }
+                }
+                SoundFX.play('brush');
+            } else if (item.type === 'lip') {
+                const alpha = item.isGlossOnly ? state.brushOpacity * 0.25 : state.brushOpacity * 0.52;
+                const g = ctx.createRadialGradient(x, y, 2, x, y, r * 1.05);
+                g.addColorStop(0, hexToRgba(item.color, alpha));
+                g.addColorStop(1, hexToRgba(item.color, 0));
+                ctx.fillStyle = g;
+                ctx.beginPath();
+                ctx.arc(x, y, r * 1.05, 0, Math.PI * 2);
+                ctx.fill();
+                SoundFX.play('brush');
+            } else if (item.type === 'sticker' && isStart) {
+                ctx.save();
+                ctx.font = `${Math.max(16, state.brushSize * 1.25)}px sans-serif`;
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.shadowColor = 'rgba(255, 255, 255, 0.7)';
+                ctx.shadowBlur = 6;
+                ctx.fillText(item.emoji, x, y);
+                ctx.restore();
+                SoundFX.play('sticker');
+            }
+        }
+
+        // ==========================================
+        // 8. UI 렌더링 & 단계 전환 / 손님 로드
+        // ==========================================
+        function clearAllMakeupLayers() {
+            Object.values(makeupLayers).forEach(l => l.ctx.clearRect(0, 0, LOGICAL_W, LOGICAL_H));
+            state.glitterSparkles = [];
+            state.undoStack = [];
+            Object.keys(layerData).forEach(k => delete layerData[k]);
+            dirty.clear();
+            scheduleSave();
+            state.usedSteps.clear();
+            state.usedTags.clear();
+        }
+
+        // ---- 이어하기 저장 ----
+        const SAVE_KEY = 'christmas-beauty-salon-v1';
+        const dirty = new Set(), layerData = {};
+        let saveTimer = null;
+        function markDirty(stepId) {
+            dirty.add(stepId);
+            scheduleSave();
+        }
+        function scheduleSave() {
+            clearTimeout(saveTimer);
+            saveTimer = setTimeout(() => state.isDrawing ? scheduleSave() : saveNow(), 900);
+        }
+        function saveNow() {
+            clearTimeout(saveTimer);
+            dirty.forEach(id => { layerData[id] = makeupLayers[id].canvas.toDataURL(); });
+            dirty.clear();
+            const info = {
+                clientIndex: state.clientIndex, totalStars: state.totalStars, awarded: state.awarded,
+                hairStyle: state.hairStyle, hairColor: state.hairColor, outfit: state.outfit, accessory: state.accessory,
+                alphas: state.blemishes.map(b => b.alpha), steps: [...state.usedSteps], tags: [...state.usedTags],
+                sparkles: state.glitterSparkles
+            };
+            try { localStorage.setItem(SAVE_KEY, JSON.stringify({ ...info, layers: layerData })); }
+            catch (e) { try { localStorage.setItem(SAVE_KEY, JSON.stringify(info)); } catch (_) {} }
+        }
+        async function restoreSave() {
+            let d = null;
+            try { d = JSON.parse(localStorage.getItem(SAVE_KEY)); } catch (e) {}
+            if (!d || !CLIENTS[d.clientIndex]) return false;
+            state.totalStars = d.totalStars || 0;
+            state.awarded = d.awarded || 0;
+            document.getElementById('total-stars-display').textContent = state.totalStars;
+            loadClient(d.clientIndex);
+            Object.assign(state, { hairStyle: d.hairStyle, hairColor: d.hairColor, outfit: d.outfit, accessory: d.accessory });
+            if (!d.layers) { scheduleSave(); return true; }
+            state.blemishes.forEach((b, i) => { b.alpha = d.alphas[i]; });
+            state.usedSteps = new Set(d.steps);
+            state.usedTags = new Set(d.tags);
+            state.glitterSparkles = d.sparkles || [];
+            await Promise.all(Object.entries(d.layers).filter(([id]) => makeupLayers[id]).map(async ([id, src]) => {
+                try {
+                    const im = new Image(); im.src = src; await im.decode();
+                    makeupLayers[id].ctx.drawImage(im, 0, 0);
+                    layerData[id] = src;
+                } catch (e) {}
+            }));
+            scheduleSave();
+            updateBlemishCoverage();
+            renderStepTabs();
+            renderFullCanvas();
+            return d.steps.length > 0;
+        }
+
+        function loadClient(index) {
+            state.clientIndex = index % CLIENTS.length;
+            const client = CLIENTS[state.clientIndex];
+            clearAllMakeupLayers();
+
+            state.hairStyle = client.defaultHairStyle;
+            state.hairColor = client.defaultHairColor;
+            state.outfit = client.defaultOutfit;
+            state.accessory = client.defaultAccessory;
+            state.blemishes = client.blemishes.map(b => ({ ...b, alpha: 1 }));
+            state.zoom = 1;
+            state.panX = 0;
+            state.panY = 0;
+            state.isEraser = false;
+            state.isPanMode = false;
+            state.showBefore = false;
+
+            document.getElementById('header-client-badge').textContent = `${state.clientIndex + 1}번째 손님 · ${client.name}`;
+            document.getElementById('client-name-tag').innerHTML = `<i class="fa-solid fa-candy-cane text-red-600"></i><span>손님 #${state.clientIndex + 1} ${client.name}</span>`;
+            document.getElementById('client-theme-tag').textContent = client.theme;
+            document.getElementById('client-request-text').textContent = client.request;
+            document.getElementById('btn-zoom-reset').textContent = '100%';
+
+            updateBlemishCoverage();
+            updateModeButtons();
+            renderStepTabs();
+            selectStep(0);
+            renderFullCanvas();
+        }
+
+        function renderStepTabs(scroll = false) {
+            const nav = document.getElementById('step-tabs');
+            const keep = nav.scrollLeft;
+            nav.innerHTML = '';
+            let activeBtn = null;
+            STEPS.forEach((step, idx) => {
+                const isActive = idx === state.currentStepIndex;
+                const isDone = state.usedSteps.has(step.id);
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = `px-3 py-2 sm:py-1.5 rounded-2xl text-xs font-bold flex items-center gap-1.5 whitespace-nowrap transition shrink-0 ${
+                    isActive
+                        ? 'bg-gradient-to-r from-red-700 to-red-600 text-white shadow-md scale-[1.03]'
+                        : 'bg-white text-red-900/75 hover:bg-red-50 border border-red-100'
+                }`;
+                btn.innerHTML = `<i class="fa-solid ${step.icon}"></i><span>${step.name}</span>${isDone && !isActive ? '<span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>' : ''}`;
+                btn.addEventListener('click', () => selectStep(idx));
+                nav.appendChild(btn);
+                if (isActive) activeBtn = btn;
+            });
+            nav.scrollLeft = keep;
+            if (activeBtn && scroll) {
+                requestAnimationFrame(() => {
+                    activeBtn.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+                });
+            }
+        }
+
+        function selectStep(index) {
+            state.currentStepIndex = index;
+            const step = STEPS[index];
+            state.isEraser = false;
+            state.isPanMode = false;
+            state.selectedItem = step.items[0];
+            state.brushSize = step.defaultSize;
+            state.brushOpacity = step.defaultOpacity / 100;
+
+            document.getElementById('slider-size').value = step.defaultSize;
+            document.getElementById('val-size').textContent = step.defaultSize;
+            document.getElementById('slider-opacity').value = step.defaultOpacity;
+            document.getElementById('val-opacity').textContent = `${step.defaultOpacity}%`;
+            document.getElementById('step-tip-text').textContent = step.tip;
+
+            // 단계별 보조 컨트롤 표시 전환
+            document.getElementById('coverage-box').classList.toggle('hidden', step.id !== 'base');
+            document.getElementById('btn-brow-guide').classList.toggle('hidden', step.id !== 'brow');
+            document.getElementById('hair-color-bar').classList.toggle('hidden', step.id !== 'hair');
+            document.getElementById('slider-controls').classList.toggle('hidden', step.id === 'hair' || step.id === 'outfit');
+
+            updateModeButtons();
+            renderStepTabs(true);
+            renderPalette(step);
+            document.getElementById('palette-area').scrollLeft = 0;
+            if (step.id === 'hair') renderHairColors();
+            SoundFX.play('switch');
+            renderFullCanvas();
+        }
+
+        function renderHairColors() {
+            const box = document.getElementById('hair-color-swatches');
+            box.innerHTML = '';
+            HAIR_COLORS.forEach(hc => {
+                const active = state.hairColor === hc.color;
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.title = hc.name;
+                btn.className = `w-7 h-7 rounded-full border-2 transition shrink-0 ${active ? 'border-red-600 scale-115 shadow-md ring-2 ring-amber-300' : 'border-white shadow-xs'}`;
+                btn.style.backgroundColor = hc.color;
+                btn.addEventListener('click', () => {
+                    state.hairColor = hc.color;
+                    state.usedSteps.add('hair');
+                    scheduleSave();
+                    renderHairColors();
+                    renderFullCanvas();
+                    SoundFX.play('tap');
+                });
+                box.appendChild(btn);
+            });
+        }
+
+        function renderPalette(step) {
+            const area = document.getElementById('palette-area');
+            area.innerHTML = '';
+            step.items.forEach(item => {
+                const isSelected = (step.id === 'hair' && state.hairStyle === item.id) ||
+                    (step.id === 'outfit' && item.type === 'outfit' && state.outfit === item.id) ||
+                    (step.id === 'outfit' && item.type === 'accessory' && state.accessory === item.accId) ||
+                    (step.id !== 'hair' && step.id !== 'outfit' && state.selectedItem && state.selectedItem.id === item.id);
+
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = `px-2.5 py-1.5 rounded-2xl flex items-center gap-1.5 whitespace-nowrap transition shrink-0 border-2 active:scale-95 ${
+                    isSelected
+                        ? 'bg-red-50 border-red-600 text-red-900 shadow-sm scale-[1.03]'
+                        : 'bg-white border-red-100 text-slate-700 hover:bg-red-50/50'
+                }`;
+
+                if (item.emoji) {
+                    btn.innerHTML = `<span class="text-base leading-none">${item.emoji}</span><span class="text-[11px] font-bold">${item.name}</span>`;
+                } else {
+                    const sparkle = item.type === 'glitter' ? 'box-shadow: 0 0 8px ' + item.color + ';' : '';
+                    btn.innerHTML = `<span class="w-5 h-5 sm:w-6 sm:h-6 rounded-full border border-black/15 shrink-0" style="background:${item.color};${sparkle}"></span><span class="text-[11px] font-bold">${item.name}</span>`;
+                }
+
+                btn.addEventListener('click', () => {
+                    if (step.id === 'hair') {
+                        state.hairStyle = item.id;
+                        state.usedSteps.add('hair');
+                        if (item.tag) state.usedTags.add(item.tag);
+                        showToast(`${item.name} 스타일로 변신했어요!`);
+                        SoundFX.play('tap');
+                    } else if (step.id === 'outfit') {
+                        if (item.type === 'outfit') {
+                            state.outfit = item.id;
+                            showToast(`${item.name} 착용 완료!`);
+                        } else {
+                            state.accessory = item.accId;
+                            showToast(item.accId === 'none' ? '머리 장식을 뺐어요.' : `${item.name} 착용 완료!`);
+                        }
+                        state.usedSteps.add('outfit');
+                        if (item.tag) state.usedTags.add(item.tag);
+                        SoundFX.play('tap');
+                    } else {
+                        state.selectedItem = item;
+                        state.isEraser = false;
+                        state.isPanMode = false;
+                        updateModeButtons();
+                        SoundFX.play('tap');
+                    }
+                    scheduleSave();
+                    renderPalette(step);
+                    renderFullCanvas();
+                });
+                area.appendChild(btn);
+            });
+        }
+
+        function updateModeButtons() {
+            const erBtn = document.getElementById('btn-eraser');
+            const panBtn = document.getElementById('btn-pan-toggle');
+            erBtn.classList.toggle('tool-active', state.isEraser);
+            panBtn.classList.toggle('tool-active', state.isPanMode);
+        }
+
+        // ==========================================
+        // 9. 반응형 거울 비율 & 멀티터치 핀치 줌 / 드로잉
+        // ==========================================
+        function clampPan() {
+            if (state.zoom <= 1) {
+                state.panX = 0;
+                state.panY = 0;
+                return;
+            }
+            const maxPanX = ((LOGICAL_W * (state.zoom - 1)) / 2) + 40;
+            const maxPanY = ((LOGICAL_H * (state.zoom - 1)) / 2) + 40;
+            state.panX = Math.max(-maxPanX, Math.min(maxPanX, state.panX));
+            state.panY = Math.max(-maxPanY, Math.min(maxPanY, state.panY));
+        }
+
+        function setZoom(newZoom) {
+            state.zoom = Math.min(3.0, Math.max(1, newZoom));
+            clampPan();
+            document.getElementById('btn-zoom-reset').textContent = `${Math.round(state.zoom * 100)}%`;
+            renderFullCanvas();
+        }
+
+        function fitMirrorContainer() {
+            const stage = document.getElementById('mirror-stage');
+            const mirror = document.getElementById('mirror-container');
+            if (!stage || !mirror) return;
+
+            const stageRect = stage.getBoundingClientRect();
+            const availW = Math.max(120, stageRect.width - 14);
+            const availH = Math.max(120, stageRect.height - 14);
+            const ratio = LOGICAL_W / LOGICAL_H;
+
+            let targetW = Math.min(availW, LOGICAL_W);
+            let targetH = targetW / ratio;
+            if (targetH > availH) {
+                targetH = Math.min(availH, LOGICAL_H);
+                targetW = targetH * ratio;
+            }
+
+            mirror.style.width = `${Math.floor(targetW)}px`;
+            mirror.style.height = `${Math.floor(targetH)}px`;
+            renderFullCanvas();
+        }
+
+        const isPhoneLandscape = () => window.matchMedia('(orientation: landscape) and (max-height: 540px)').matches;
+        function relocateZoomBar() {
+            const zoomBar = document.getElementById('zoom-bar');
+            const desktopSlot = document.getElementById('zoom-bar-desktop-slot');
+            const mainEl = document.querySelector('main');
+            const toastEl = document.getElementById('toast-container');
+            if (!zoomBar || !desktopSlot || !mainEl) return;
+
+            if (window.innerWidth >= 1024 && !isPhoneLandscape()) {
+                if (zoomBar.parentElement !== desktopSlot) {
+                    desktopSlot.appendChild(zoomBar);
+                    zoomBar.classList.remove('lg:hidden', 'bg-white/92', 'border-amber-200', 'px-2', 'py-1', 'shadow-sm', 'border');
+                }
+            } else if (zoomBar.parentElement !== mainEl) {
+                mainEl.insertBefore(zoomBar, toastEl);
+                zoomBar.classList.add('lg:hidden', 'bg-white/92', 'border-amber-200', 'px-2', 'py-1', 'shadow-sm', 'border');
+            }
+        }
+
+        // 멀티터치 포인터 추적
+        const activePointers = new Map();
+        const touchState = {
+            pinching: false,
+            blockDrawUntilAllUp: false,
+            strokePushedUndo: false,
+            prevBlemishAlphas: null,
+            pinchStartDist: 1,
+            pinchStartMidX: 0,
+            pinchStartMidY: 0,
+            pinchStartZoom: 1,
+            pinchStartPanX: 0,
+            pinchStartPanY: 0
+        };
+
+        function screenToLogicalCoords(clientX, clientY) {
+            const rect = mainCanvas.getBoundingClientRect();
+            const rawX = ((clientX - rect.left) / rect.width) * LOGICAL_W;
+            const rawY = ((clientY - rect.top) / rect.height) * LOGICAL_H;
+            return {
+                x: (rawX - LOGICAL_W / 2 - state.panX) / state.zoom + LOGICAL_W / 2,
+                y: (rawY - LOGICAL_H / 2 - state.panY) / state.zoom + LOGICAL_H / 2
+            };
+        }
+
+        function updateCustomCursor(e) {
+            const cursorEl = document.getElementById('tool-cursor');
+            const ringEl = document.getElementById('cursor-ring');
+            const iconEl = document.getElementById('cursor-icon');
+            const step = STEPS[state.currentStepIndex];
+
+            if (e.pointerType === 'touch' || step.id === 'hair' || step.id === 'outfit' || state.isPanMode) {
+                cursorEl.classList.add('hidden');
+                mainCanvas.style.cursor = state.isPanMode ? 'grab' : 'pointer';
+                return;
+            }
+
+            mainCanvas.style.cursor = 'none';
+            cursorEl.classList.remove('hidden');
+            cursorEl.style.left = `${e.clientX}px`;
+            cursorEl.style.top = `${e.clientY}px`;
+
+            const rect = mainCanvas.getBoundingClientRect();
+            const displayScale = rect.width / LOGICAL_W;
+            const displayDiameter = Math.max(12, state.brushSize * 1.4 * state.zoom * displayScale);
+            ringEl.style.width = `${displayDiameter}px`;
+            ringEl.style.height = `${displayDiameter}px`;
+
+            if (state.isEraser) {
+                iconEl.innerHTML = '<i class="fa-solid fa-eraser"></i>';
+            } else if (state.selectedItem && state.selectedItem.type === 'sticker') {
+                iconEl.innerHTML = `<span>${state.selectedItem.emoji}</span>`;
+            } else {
+                iconEl.innerHTML = '<i class="fa-solid fa-paintbrush"></i>';
+            }
+        }
+
+        function applyInterpolatedStroke(x0, y0, x1, y1) {
+            const dist = Math.hypot(x1 - x0, y1 - y0);
+            const item = state.selectedItem;
+            const type = state.isEraser ? 'eraser' : (item ? item.type : '');
+
+            if (type === 'sticker') return;
+            if (type === 'liner' || type === 'brow' || type === 'glitter') {
+                applyCosmeticStroke(x1, y1, false);
+                state.lastX = x1;
+                state.lastY = y1;
+                return;
+            }
+
+            const stepGap = type === 'mascara'
+                ? Math.max(6, state.brushSize * 0.55)
+                : Math.max(2.5, state.brushSize * 0.22);
+
+            const steps = Math.max(1, Math.min(120, Math.ceil(dist / stepGap)));
+            for (let i = 1; i <= steps; i++) {
+                const t = i / steps;
+                const ix = x0 + (x1 - x0) * t;
+                const iy = y0 + (y1 - y0) * t;
+                applyCosmeticStroke(ix, iy, false);
+                state.lastX = ix;
+                state.lastY = iy;
+            }
+        }
+
+        mainCanvas.addEventListener('contextmenu', (e) => e.preventDefault());
+
+        mainCanvas.addEventListener('pointerdown', (e) => {
+            e.preventDefault();
+            try { mainCanvas.setPointerCapture(e.pointerId); } catch (_) {}
+            activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+            // 두 손가락 터치 → 직전 실수 터치 되돌리고 핀치 줌 전환
+            if (activePointers.size === 2) {
+                if (touchState.strokePushedUndo && state.undoStack.length > 0) {
+                    const last = state.undoStack.pop();
+                    restoreSnapshot(last);
+                    touchState.strokePushedUndo = false;
+                    touchState.prevBlemishAlphas = null;
+                    renderFullCanvas();
+                }
+
+                state.isDrawing = false;
+                touchState.pinching = true;
+                touchState.blockDrawUntilAllUp = true;
+
+                const pts = Array.from(activePointers.values());
+                touchState.pinchStartDist = Math.max(10, Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y));
+                touchState.pinchStartMidX = (pts[0].x + pts[1].x) / 2;
+                touchState.pinchStartMidY = (pts[0].y + pts[1].y) / 2;
+                touchState.pinchStartZoom = state.zoom;
+                touchState.pinchStartPanX = state.panX;
+                touchState.pinchStartPanY = state.panY;
+                return;
+            }
+
+            if (activePointers.size > 2 || touchState.blockDrawUntilAllUp) return;
+
+            state.isDrawing = true;
+            if (state.isPanMode) {
+                state.lastX = e.clientX;
+                state.lastY = e.clientY;
+                mainCanvas.style.cursor = 'grabbing';
+                return;
+            }
+
+            const step = STEPS[state.currentStepIndex];
+            if (step.id === 'hair' || step.id === 'outfit') return;
+
+            saveUndoSnapshot();
+            touchState.strokePushedUndo = true;
+            touchState.prevBlemishAlphas = state.blemishes.map(b => b.alpha);
+
+            const pt = screenToLogicalCoords(e.clientX, e.clientY);
+            state.lastX = pt.x;
+            state.lastY = pt.y;
+            applyCosmeticStroke(pt.x, pt.y, true);
+            renderFullCanvas();
+        });
+
+        mainCanvas.addEventListener('pointermove', (e) => {
+            updateCustomCursor(e);
+            if (!activePointers.has(e.pointerId)) return;
+            activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+            if (touchState.pinching && activePointers.size >= 2) {
+                e.preventDefault();
+                const pts = Array.from(activePointers.values());
+                const curDist = Math.max(10, Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y));
+                const curMidX = (pts[0].x + pts[1].x) / 2;
+                const curMidY = (pts[0].y + pts[1].y) / 2;
+
+                state.zoom = Math.min(3.0, Math.max(1, touchState.pinchStartZoom * (curDist / touchState.pinchStartDist)));
+                const rect = mainCanvas.getBoundingClientRect();
+                state.panX = touchState.pinchStartPanX + (curMidX - touchState.pinchStartMidX) * (LOGICAL_W / rect.width);
+                state.panY = touchState.pinchStartPanY + (curMidY - touchState.pinchStartMidY) * (LOGICAL_H / rect.height);
+                clampPan();
+
+                document.getElementById('btn-zoom-reset').textContent = `${Math.round(state.zoom * 100)}%`;
+                renderFullCanvas();
+                return;
+            }
+
+            if (!state.isDrawing || touchState.blockDrawUntilAllUp) return;
+
+            if (state.isPanMode) {
+                const rect = mainCanvas.getBoundingClientRect();
+                state.panX += (e.clientX - state.lastX) * (LOGICAL_W / rect.width);
+                state.panY += (e.clientY - state.lastY) * (LOGICAL_H / rect.height);
+                clampPan();
+                state.lastX = e.clientX;
+                state.lastY = e.clientY;
+                renderFullCanvas();
+                return;
+            }
+
+            const step = STEPS[state.currentStepIndex];
+            if (step.id === 'hair' || step.id === 'outfit') return;
+
+            const pt = screenToLogicalCoords(e.clientX, e.clientY);
+            applyInterpolatedStroke(state.lastX, state.lastY, pt.x, pt.y);
+            requestRender();
+        });
+
+        function handlePointerEnd(e) {
+            activePointers.delete(e.pointerId);
+            if (activePointers.size < 2) touchState.pinching = false;
+            if (activePointers.size === 0) {
+                state.isDrawing = false;
+                touchState.blockDrawUntilAllUp = false;
+                touchState.strokePushedUndo = false;
+                touchState.prevBlemishAlphas = null;
+                if (state.isPanMode) mainCanvas.style.cursor = 'grab';
+                renderStepTabs();
+            }
+            try { mainCanvas.releasePointerCapture(e.pointerId); } catch (_) {}
+        }
+
+        mainCanvas.addEventListener('pointerup', handlePointerEnd);
+        mainCanvas.addEventListener('pointercancel', handlePointerEnd);
+        mainCanvas.addEventListener('pointerleave', () => {
+            document.getElementById('tool-cursor').classList.add('hidden');
+        });
+
+        // ==========================================
+        // 10. 포토카드 생성 & 완료 평가 로직
+        // ==========================================
+        function buildPhotocardDataURL(client, stars) {
+            const pc = document.createElement('canvas');
+            pc.width = 1120;
+            pc.height = 1400;
+            const ctx = pc.getContext('2d');
+            ctx.scale(2, 2);
+
+            // 크리스마스 카드 배경
+            const g = ctx.createLinearGradient(0, 0, 0, 700);
+            g.addColorStop(0, '#7F1D1D');
+            g.addColorStop(1, '#450A0A');
+            ctx.fillStyle = g;
+            ctx.fillRect(0, 0, 560, 700);
+
+            // 골드 테두리
+            ctx.strokeStyle = '#FCD34D';
+            ctx.lineWidth = 6;
+            ctx.strokeRect(14, 14, 532, 672);
+
+            // 메인 메이크업 완성본 중앙에 합성 (줌 해제 상태에서 렌더링)
+            const prevZoom = state.zoom, prevPanX = state.panX, prevPanY = state.panY, prevBefore = state.showBefore;
+            state.zoom = 1; state.panX = 0; state.panY = 0; state.showBefore = false;
+            renderFullCanvas();
+
+            ctx.save();
+            ctx.beginPath();
+            ctx.roundRect(38, 38, 484, 560, 24);
+            ctx.clip();
+            ctx.drawImage(mainCanvas, 0, 0, LOGICAL_W * RS, 601.6 * RS, 38, 38, 484, 560);
+            ctx.restore();
+
+            ctx.strokeStyle = '#FEF3C7';
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.roundRect(38, 38, 484, 560, 24);
+            ctx.stroke();
+
+            state.zoom = prevZoom; state.panX = prevPanX; state.panY = prevPanY; state.showBefore = prevBefore;
+            renderFullCanvas();
+
+            // 하단 텍스트 배너
+            ctx.fillStyle = '#FEF3C7';
+            ctx.font = 'bold 26px "Jua", "Noto Sans KR", sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText(`🎄 크리스마스 뷰티 살롱 · ${client.name}`, 280, 636);
+
+            ctx.fillStyle = '#FCD34D';
+            ctx.font = 'bold 20px sans-serif';
+            ctx.fillText('★'.repeat(stars) + '☆'.repeat(5 - stars) + `  ${client.theme}`, 280, 668);
+
+            return pc.toDataURL('image/png');
+        }
+
+        function openCompleteModal() {
+            const client = CLIENTS[state.clientIndex];
+            const stepCount = state.usedSteps.size;
+            const matchCount = client.preferredTags.filter(t => state.usedTags.has(t)).length;
+
+            let stars = 2;
+            if (stepCount >= 3 || state.coverage >= 35) stars = 3;
+            if (stepCount >= 5 && (state.coverage >= 40 || matchCount >= 1)) stars = 4;
+            if (stepCount >= 7 || (stepCount >= 5 && matchCount >= 2)) stars = 5;
+
+            // 완료를 여러 번 눌러도 이 손님에게 받은 최고 별만큼만 더함
+            state.totalStars += Math.max(0, stars - state.awarded);
+            state.awarded = Math.max(state.awarded, stars);
+            scheduleSave();
+            document.getElementById('total-stars-display').textContent = state.totalStars;
+
+            const starsEl = document.getElementById('result-stars');
+            starsEl.innerHTML = '';
+            for (let i = 0; i < 5; i++) {
+                const sp = document.createElement('span');
+                sp.className = 'star-pop';
+                sp.style.animationDelay = `${i * 0.08}s`;
+                sp.textContent = i < stars ? '★' : '☆';
+                starsEl.appendChild(sp);
+            }
+
+            document.getElementById('result-client-label').textContent = `손님 #${state.clientIndex + 1} ${client.name} 메이크오버 완성!`;
+            const titles = {
+                5: '✨ 전설의 홀리데이 메이크업 아티스트!',
+                4: '💖 반짝반짝 로맨틱 변신 대성공!',
+                3: '🎄 사랑스러운 크리스마스 룩 완성!',
+                2: '☃️ 산뜻한 데일리 포인트 메이크업!'
+            };
+            const comments = {
+                5: `"와아... 거울 속 제가 아닌 것 같아요! ${client.theme} 테마랑 찰떡이에요. 고마워요!"`,
+                4: `"정말 마음에 들어요! 은은하게 반짝이는 느낌이 너무 예쁘네요."`,
+                3: `"깔끔하고 귀엽게 잘 어울려요! 다음에 또 올게요."`,
+                2: `"자연스러운 느낌이 좋네요! 좀 더 화려하게 꾸며봐도 예쁠 것 같아요."`
+            };
+            document.getElementById('result-title').textContent = titles[stars];
+            document.getElementById('result-comment').textContent = comments[stars];
+
+            const tagsEl = document.getElementById('result-tags');
+            tagsEl.innerHTML = `
+                <span class="px-2.5 py-1 rounded-full bg-white/15 text-[10px] font-bold">사용 단계 ${stepCount}/10</span>
+                <span class="px-2.5 py-1 rounded-full bg-white/15 text-[10px] font-bold">피부 커버 ${state.coverage}%</span>
+                <span class="px-2.5 py-1 rounded-full bg-amber-400/25 text-amber-200 border border-amber-300/40 text-[10px] font-bold">취향 일치 ${matchCount}/${client.preferredTags.length}</span>
+            `;
+
+            try {
+                document.getElementById('result-preview-img').src = buildPhotocardDataURL(client, stars);
+            } catch (e) {
+                console.warn('포토카드 생성 실패:', e);
+            }
+
+            document.getElementById('complete-modal').classList.remove('hidden');
+            SoundFX.play('fanfare');
+        }
+
+        // ==========================================
+        // 11. 버튼 & 슬라이더 이벤트 연결
+        // ==========================================
+        document.getElementById('slider-size').addEventListener('input', (e) => {
+            state.brushSize = Number(e.target.value);
+            document.getElementById('val-size').textContent = state.brushSize;
+        });
+        document.getElementById('slider-opacity').addEventListener('input', (e) => {
+            const val = Number(e.target.value);
+            state.brushOpacity = val / 100;
+            document.getElementById('val-opacity').textContent = `${val}%`;
+        });
+
+        document.getElementById('btn-bgm').addEventListener('click', () => SoundFX.toggleBGM());
+
+        document.getElementById('btn-undo').addEventListener('click', () => {
+            if (state.undoStack.length === 0) {
+                showToast('되돌릴 작업이 없어요!');
+                return;
+            }
+            const last = state.undoStack.pop();
+            restoreSnapshot(last);
+            renderStepTabs();
+            renderFullCanvas();
+            SoundFX.play('switch');
+            showToast('방금 터치를 되돌렸어요.');
+        });
+
+        document.getElementById('btn-eraser').addEventListener('click', () => {
+            state.isEraser = !state.isEraser;
+            if (state.isEraser) state.isPanMode = false;
+            updateModeButtons();
+            showToast(state.isEraser ? '면봉 모드 ON: 문질러서 부분을 지울 수 있어요.' : '브러시 모드로 돌아왔어요.');
+            SoundFX.play('tap');
+        });
+
+        // 전/후 비교 버튼 (마우스 & 터치 모두 지원)
+        const compareBtn = document.getElementById('btn-compare');
+        const showBeforeStart = (e) => {
+            e.preventDefault();
+            state.showBefore = true;
+            document.getElementById('before-badge').classList.remove('hidden');
+            renderFullCanvas();
+        };
+        const showBeforeEnd = () => {
+            if (!state.showBefore) return;
+            state.showBefore = false;
+            document.getElementById('before-badge').classList.add('hidden');
+            renderFullCanvas();
+        };
+        compareBtn.addEventListener('pointerdown', showBeforeStart);
+        compareBtn.addEventListener('pointerup', showBeforeEnd);
+        compareBtn.addEventListener('pointerleave', showBeforeEnd);
+        compareBtn.addEventListener('pointercancel', showBeforeEnd);
+
+        // 눈썹 가이드 토글
+        document.getElementById('btn-brow-guide').addEventListener('click', () => {
+            state.showBrowGuide = !state.showBrowGuide;
+            document.getElementById('brow-guide-label').textContent = `눈썹 가이드: ${state.showBrowGuide ? 'ON' : 'OFF'}`;
+            renderFullCanvas();
+        });
+
+        // 초기화 확인 모달
+        document.getElementById('btn-reset').addEventListener('click', () => {
+            document.getElementById('reset-modal').classList.remove('hidden');
+        });
+        document.getElementById('btn-reset-cancel').addEventListener('click', () => {
+            document.getElementById('reset-modal').classList.add('hidden');
+        });
+        document.getElementById('btn-reset-confirm').addEventListener('click', () => {
+            document.getElementById('reset-modal').classList.add('hidden');
+            loadClient(state.clientIndex);
+            showToast('말끔하게 클렌징했어요! 다시 예쁘게 꾸며보세요.');
+        });
+
+        // 줌 & 패닝 컨트롤
+        document.getElementById('btn-zoom-in').addEventListener('click', () => setZoom(state.zoom + 0.25));
+        document.getElementById('btn-zoom-out').addEventListener('click', () => setZoom(state.zoom - 0.25));
+        document.getElementById('btn-zoom-reset').addEventListener('click', () => setZoom(1));
+        document.getElementById('btn-pan-toggle').addEventListener('click', () => {
+            state.isPanMode = !state.isPanMode;
+            if (state.isPanMode) state.isEraser = false;
+            updateModeButtons();
+            showToast(state.isPanMode ? '드래그하여 화면을 이동할 수 있어요.' : '메이크업 터치 모드입니다.');
+        });
+
+        function showRequest(open) {
+            document.getElementById('client-request-text').classList.toggle('hidden', !open);
+            document.getElementById('client-chevron').style.transform = open ? 'rotate(180deg)' : 'rotate(0deg)';
+        }
+        // 모바일 손님 요청 카드 접기/펼치기
+        document.getElementById('btn-client-toggle').addEventListener('click', () => {
+            if (window.innerWidth >= 1024) return;
+            showRequest(document.getElementById('client-request-text').classList.contains('hidden'));
+            requestAnimationFrame(fitMirrorContainer);
+        });
+
+        // 완료 모달 버튼들
+        document.getElementById('btn-complete').addEventListener('click', openCompleteModal);
+        document.getElementById('btn-close-complete').addEventListener('click', () => {
+            document.getElementById('complete-modal').classList.add('hidden');
+        });
+        document.getElementById('btn-retry-makeup').addEventListener('click', () => {
+            document.getElementById('complete-modal').classList.add('hidden');
+        });
+        document.getElementById('btn-next-client').addEventListener('click', () => {
+            document.getElementById('complete-modal').classList.add('hidden');
+            state.awarded = 0;
+            loadClient((state.clientIndex + 1) % CLIENTS.length);
+            showToast(`${CLIENTS[state.clientIndex].name} 손님이 입장했어요! 🎄`);
+        });
+        document.getElementById('btn-download-img').addEventListener('click', () => {
+            const imgSrc = document.getElementById('result-preview-img').src;
+            if (!imgSrc) return;
+            const client = CLIENTS[state.clientIndex];
+            if (window.matchMedia('(pointer: coarse)').matches && navigator.canShare) {
+                try {
+                    const bytes = Uint8Array.from(atob(imgSrc.split(',')[1]), c => c.charCodeAt(0));
+                    const file = new File([bytes], 'christmas-salon-card.png', { type: 'image/png' });
+                    if (navigator.canShare({ files: [file] })) {
+                        navigator.share({ files: [file] }).catch(err => { if (err.name !== 'AbortError') downloadCard(imgSrc, client); });
+                        return;
+                    }
+                } catch (e) {}
+            }
+            downloadCard(imgSrc, client);
+        });
+        function downloadCard(imgSrc, client) {
+            const link = document.createElement('a');
+            link.download = `크리스마스살롱_${client.name}_${Date.now()}.png`;
+            link.href = imgSrc;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            showToast('포토카드 저장을 시작했어요! 안 되면 사진을 길게 눌러 저장해주세요.');
+        }
+
+        document.addEventListener('visibilitychange', () => {
+            if (!document.hidden) return;
+            showBeforeEnd();
+            saveNow();
+        });
+        window.addEventListener('pagehide', saveNow);
+
+        // 토스트 알림 헬퍼
+        function showToast(message) {
+            const container = document.getElementById('toast-container');
+            container.innerHTML = '';
+            const toast = document.createElement('div');
+            toast.className = 'toast-msg bg-red-900/92 text-amber-100 px-4 py-2 rounded-full text-xs font-bold shadow-lg border border-amber-300/50 text-center whitespace-nowrap max-w-[92vw] truncate';
+            toast.textContent = message;
+            container.appendChild(toast);
+            setTimeout(() => {
+                if (toast.parentNode) toast.remove();
+            }, 2200);
+        }
+
+        // iOS Safari / Android Chrome 첫 터치 시 오디오 활성화
+        const unlockAudio = async () => {
+            await SoundFX.init();
+            if (SoundFX.initialized && typeof Tone !== 'undefined' && Tone.context && Tone.context.state === 'running') {
+                ['pointerdown', 'touchend', 'click'].forEach(evt => {
+                    document.body.removeEventListener(evt, unlockAudio);
+                });
+            }
+        };
+        ['pointerdown', 'touchend', 'click'].forEach(evt => {
+            document.body.addEventListener(evt, unlockAudio, { passive: true });
+        });
+
+        // 하단 패널 높이가 바뀌어도 거울 크기를 다시 맞춤
+        if (window.ResizeObserver) new ResizeObserver(() => fitMirrorContainer()).observe(document.getElementById('mirror-stage'));
+        // 화면 회전 및 브라우저 창 크기 변경 대응
+        let resizeTimer = null;
+        const handleViewportChange = () => {
+            clearTimeout(resizeTimer);
+            resizeTimer = setTimeout(() => {
+                relocateZoomBar();
+                fitMirrorContainer();
+            }, 60);
+        };
+        window.addEventListener('resize', handleViewportChange);
+        window.addEventListener('orientationchange', () => setTimeout(handleViewportChange, 150));
+
+        // 은은한 보케 조명 & 글리터 반짝임 애니메이션 루프 (배터리 절약을 위해 가벼운 주기 갱신)
+        let lastAmbientTime = 0;
+        function animateLoop(now) {
+            if (!state.isDrawing && now - lastAmbientTime > 120) {
+                lastAmbientTime = now;
+                renderFullCanvas(now / 1000);
+            }
+            requestAnimationFrame(animateLoop);
+        }
+
+        window.onload = function () {
+            mainCanvas.width = LOGICAL_W * RS;
+            mainCanvas.height = LOGICAL_H * RS;
+            buildMasks();
+            createSnowflakes();
+            relocateZoomBar();
+            loadClient(0);
+            restoreSave().then(ok => { if (ok) showToast('지난번 메이크업을 이어서 할 수 있어요!'); });
+            showRequest(window.innerHeight >= 740);
+            requestAnimationFrame(fitMirrorContainer);
+            requestAnimationFrame(animateLoop);
+        };
+    if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+    })();
+    </script>
+</body>
+</html>
